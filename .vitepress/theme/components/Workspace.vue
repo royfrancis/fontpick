@@ -7,6 +7,7 @@ import { formatScale, SCALES, SIZE_MAX, SIZE_MIN } from '../composables/type-sca
 import { toneStyle } from '../composables/palette'
 import { view } from '../composables/useView'
 import { ensureMarkdown } from '../composables/useMarkdown'
+import { hideToast, showToast, toast } from '../composables/useToast'
 import FontCard from './FontCard.vue'
 
 const props = defineProps<{ page: PageId }>()
@@ -54,16 +55,30 @@ onMounted(() => {
   if (view.user) ensureMarkdown()
   window.addEventListener('keydown', onKey)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  hideToast()
+})
 
 function add() {
   view.starredOnly = false
   store.add()
 }
 
+function remove(id: string) {
+  const font = state.cards.find((c) => c.id === id)?.font
+  const undo = store.remove(id)
+  if (undo) showToast(`Removed ${font}`, undo)
+}
+
 function reset() {
-  if (starredCount.value && !window.confirm('Reset to the default fonts? This also removes your stars.')) return
-  store.reset()
+  showToast(starredCount.value ? 'Reset to defaults, stars cleared' : 'Reset to defaults', store.reset())
+}
+
+function clear() {
+  if (!state.cards.length) return
+  const n = state.cards.length
+  showToast(`Cleared ${n} ${n === 1 ? 'font' : 'fonts'}`, store.clear())
 }
 
 function applyScale(event: Event) {
@@ -139,6 +154,7 @@ async function share() {
           />
         </label>
         <button type="button" class="btn" @click="reset">Reset</button>
+        <button type="button" class="btn" :disabled="!state.cards.length" title="Remove all fonts from this page" @click="clear">Clear</button>
         <button
           type="button"
           class="btn"
@@ -179,7 +195,7 @@ async function share() {
           </svg>
           {{ card.font }}
         </button>
-        <button type="button" class="badge-x" :title="`Remove ${card.font}`" :aria-label="`Remove ${card.font}`" @click="store.remove(card.id)">
+        <button type="button" class="badge-x" :title="`Remove ${card.font}`" :aria-label="`Remove ${card.font}`" @click="remove(card.id)">
           <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="m2 2 8 8M10 2 2 10" />
           </svg>
@@ -195,8 +211,12 @@ async function share() {
         :duplicate="duplicates.has(card.font.toLowerCase())"
         @font="store.setFont(card, $event)"
         @duplicate="store.duplicate(card.id)"
-        @remove="store.remove(card.id)"
+        @remove="remove(card.id)"
       />
+    </div>
+    <div v-if="toast.message" class="toast" role="status" aria-live="polite">
+      <span>{{ toast.message }}</span>
+      <button v-if="toast.undo" type="button" @click="toast.undo?.(); hideToast()">Undo</button>
     </div>
     <p v-if="!visible.length" class="empty">
       {{ view.starredOnly ? 'No starred fonts yet. Click ★ on a card to save it.' : 'No cards yet. Use “Add card” to start comparing.' }}
@@ -461,6 +481,51 @@ h1 {
 .badge-x:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: -2px;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vp-c-bg);
+  background: var(--vp-c-text-1);
+  border-radius: 10px;
+  box-shadow: var(--vp-shadow-3);
+  transform: translateX(-50%);
+  animation: toast-in 0.18s ease-out;
+}
+.toast button {
+  padding: 4px 8px;
+  font: 600 13px/1 var(--vp-font-family-base);
+  color: #6fc2a3;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+/* The toast inverts in dark mode, so the accent needs the dark green there */
+.dark .toast button {
+  color: #1b4d3e;
+}
+.toast button:hover {
+  text-decoration: underline;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
 }
 .empty {
   padding: 64px 0;

@@ -164,14 +164,26 @@ function createStore(page: PageId) {
     if (i >= 0) state.cards.splice(i + 1, 0, { ...state.cards[i], id: nextId(), starred: false, tone: (state.cards[i].tone + 7) % PALETTE.length })
   }
 
-  function remove(id: string) {
+  /** Returns a function that puts the card back where it was. */
+  function remove(id: string): (() => void) | undefined {
     const i = state.cards.findIndex((c) => c.id === id)
-    if (i >= 0) state.cards.splice(i, 1)
+    if (i < 0) return
+    const [card] = state.cards.splice(i, 1)
+    return () => state.cards.splice(Math.min(i, state.cards.length), 0, card)
   }
 
-  /** Back to the config defaults. This also clears every star. */
-  function reset() {
+  /** Back to the config defaults. This also clears every star. Returns a function that restores the previous cards. */
+  function reset(): () => void {
+    const before = state.cards.slice()
     state.cards.splice(0, state.cards.length, ...fromConfig())
+    return () => state.cards.splice(0, state.cards.length, ...before)
+  }
+
+  /** Remove every card. Returns a function that restores them. */
+  function clear(): () => void {
+    const before = state.cards.slice()
+    state.cards.splice(0, state.cards.length)
+    return () => state.cards.splice(0, state.cards.length, ...before)
   }
 
   function setFont(card: Card, font: string) {
@@ -190,7 +202,7 @@ function createStore(page: PageId) {
     return `${location.origin}${location.pathname}${location.search}#${hash}`
   }
 
-  return { state, init, add, duplicate, remove, reset, setFont, shareUrl }
+  return { state, init, add, duplicate, remove, reset, clear, setFont, shareUrl }
 }
 
 const stores = new Map<PageId, ReturnType<typeof createStore>>()
