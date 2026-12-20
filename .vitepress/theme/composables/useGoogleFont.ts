@@ -14,8 +14,8 @@ function inject(href: string) {
 
 const encode = (family: string) => encodeURIComponent(family).replace(/%20/g, '+')
 
-/** Load only the weights a specimen uses (body, bold, heading, plus their italics where they exist). */
-export function loadSpecimen(family: string, heading: number) {
+/** Google Fonts CSS URL for just the weights a specimen uses (body, bold, heading, plus italics where they exist). */
+export function specimenUrl(family: string, heading: number): string | undefined {
   const font = findFont(family)
   if (!font) return
   const { body, bold, heading: h } = specimenWeights(font, heading)
@@ -28,7 +28,12 @@ export function loadSpecimen(family: string, heading: number) {
       : font.w.length > 1 || font.w[0] !== 400
         ? `:wght@${upright.join(';')}`
         : ''
-  inject(`https://fonts.googleapis.com/css2?family=${encode(family)}${axis}&display=swap`)
+  return `https://fonts.googleapis.com/css2?family=${encode(family)}${axis}&display=swap`
+}
+
+export function loadSpecimen(family: string, heading: number) {
+  const href = specimenUrl(family, heading)
+  if (href) inject(href)
 }
 
 /** Tiny subset containing just the family name, used to show each search result in its own face. */

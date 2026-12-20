@@ -33,12 +33,13 @@ export function fontStack(family: string): string {
   return `'${family}', ${GENERIC[findFont(family)?.c ?? 'sans-serif']}`
 }
 
-export function searchFonts(query: string, limit = 40): FontInfo[] {
+export function searchFonts(query: string, limit = 40, category?: FontInfo['c']): FontInfo[] {
   const q = query.trim().toLowerCase()
-  if (!q) return FONTS.slice(0, limit)
+  const pool = category ? FONTS.filter((f) => f.c === category) : FONTS
+  if (!q) return pool.slice(0, limit)
   const starts: FontInfo[] = []
   const contains: FontInfo[] = []
-  for (const font of FONTS) {
+  for (const font of pool) {
     const name = font.f.toLowerCase()
     if (name.startsWith(q)) starts.push(font)
     else if (name.includes(q)) contains.push(font)

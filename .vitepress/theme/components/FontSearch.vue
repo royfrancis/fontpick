@@ -1,10 +1,21 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { findFont, fontStack, searchFonts } from '../composables/fonts'
+import type { FontInfo } from '../composables/fonts'
 import { loadPreview } from '../composables/useGoogleFont'
 
-const props = defineProps<{ modelValue: string; label?: string }>()
-const emit = defineEmits<{ 'update:modelValue': [family: string] }>()
+const props = defineProps<{ modelValue: string; label?: string; autofocus?: boolean }>()
+const emit = defineEmits<{ 'update:modelValue': [family: string]; close: [] }>()
+
+const CATEGORIES: { value: FontInfo['c'] | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'sans-serif', label: 'Sans' },
+  { value: 'serif', label: 'Serif' },
+  { value: 'display', label: 'Display' },
+  { value: 'monospace', label: 'Mono' },
+  { value: 'handwriting', label: 'Script' }
+]
+const category = ref<FontInfo['c'] | ''>('')
 
 const open = ref(false)
 const query = ref('')
@@ -12,7 +23,7 @@ const active = ref(0)
 const input = ref<HTMLInputElement>()
 const list = ref<HTMLElement>()
 
-const results = computed(() => searchFonts(query.value, 30))
+const results = computed(() => searchFonts(query.value, 30, category.value || undefined))
 const listId = `fs-${useId()}`
 
 watch(results, (rows) => {
@@ -30,7 +41,10 @@ function show() {
 function hide() {
   open.value = false
   query.value = ''
+  emit('close')
 }
+
+onMounted(() => props.autofocus && input.value?.focus())
 
 function choose(family: string) {
   emit('update:modelValue', family)
@@ -83,6 +97,20 @@ const unknown = computed(() => !findFont(props.modelValue))
       @keydown.enter.prevent="onEnter"
       @keydown.esc.prevent="hide(); input?.blur()"
     />
+    <div v-if="open" class="fs-chips" role="group" aria-label="Category" @mousedown.prevent>
+      <button
+        v-for="c in CATEGORIES"
+        :key="c.value"
+        type="button"
+        class="fs-chip"
+        :class="{ on: category === c.value }"
+        :aria-pressed="category === c.value"
+        tabindex="-1"
+        @click="category = c.value"
+      >
+        {{ c.label }}
+      </button>
+    </div>
     <ul v-if="open" :id="listId" ref="list" class="fs-list" role="listbox">
       <li
         v-for="(font, i) in results"
@@ -139,10 +167,48 @@ const unknown = computed(() => !findFont(props.modelValue))
 .fs-input.unknown {
   color: var(--vp-c-danger-1);
 }
+.fs-chips {
+  position: absolute;
+  z-index: 31;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 260px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  height: 34px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: var(--vp-c-bg-elv);
+  border: 1px solid var(--vp-c-divider);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  box-shadow: var(--vp-shadow-3);
+}
+.fs-chip {
+  flex: none;
+  padding: 0 10px;
+  font: 500 12px/1 var(--vp-font-family-base);
+  color: var(--vp-c-text-2);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.fs-chip:hover {
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-default-soft);
+}
+.fs-chip.on {
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  border-color: var(--vp-c-brand-1);
+}
 .fs-list {
   position: absolute;
   z-index: 30;
-  top: calc(100% + 6px);
+  top: calc(100% + 6px + 34px);
   left: 0;
   right: 0;
   min-width: 260px;
@@ -153,7 +219,8 @@ const unknown = computed(() => !findFont(props.modelValue))
   list-style: none;
   background: var(--vp-c-bg-elv);
   border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
   box-shadow: var(--vp-shadow-3);
 }
 .fs-option {

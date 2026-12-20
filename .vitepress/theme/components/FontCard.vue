@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import type { Card } from '../composables/useFontStore'
 import { clampSize } from '../composables/useFontStore'
-import { findFont, uprightWeights } from '../composables/fonts'
+import { findFont, fontStack, uprightWeights } from '../composables/fonts'
 import { formatScale, SCALES, SIZE_MAX, SIZE_MIN, WEIGHT_NAMES } from '../composables/type-scale'
 import { loadSpecimen } from '../composables/useGoogleFont'
 import { toneStyle } from '../composables/palette'
+import { cardCss } from '../composables/css-export'
+import { showToast } from '../composables/useToast'
 import FontSearch from './FontSearch.vue'
 import FontSample from './FontSample.vue'
 
@@ -15,7 +17,42 @@ const emit = defineEmits<{ font: [family: string]; duplicate: []; remove: [] }>(
 const weights = computed(() => uprightWeights(findFont(props.card.font)))
 const known = computed(() => !!findFont(props.card.font))
 
-watchEffect(() => loadSpecimen(props.card.font, props.card.weight))
+// Only ask Google for this card's font once it is near the viewport
+const root = ref<HTMLElement>()
+const near = ref(false)
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (!('IntersectionObserver' in window) || !root.value) return void (near.value = true)
+  observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      near.value = true
+      observer?.disconnect()
+    },
+    { rootMargin: '600px 0px' }
+  )
+  observer.observe(root.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+watchEffect(() => near.value && loadSpecimen(props.card.font, props.card.weight))
+
+// The title is the font's name in its own face; clicking it swaps in the search
+const editing = ref(false)
+const titleBtn = ref<HTMLButtonElement>()
+function doneEditing() {
+  if (!editing.value) return
+  editing.value = false
+  nextTick(() => titleBtn.value?.focus())
+}
+
+async function copyCss() {
+  try {
+    await navigator.clipboard.writeText(cardCss(props.card))
+    showToast(`CSS for ${props.card.font} copied`)
+  } catch {
+    showToast('Could not copy to the clipboard')
+  }
+}
 
 function onSize(event: Event) {
   const input = event.target as HTMLInputElement
@@ -25,11 +62,31 @@ function onSize(event: Event) {
 </script>
 
 <template>
-  <section :id="`card-${card.id}`" class="card" :class="{ dup: duplicate }" :title="duplicate ? 'This font is used by more than one card' : undefined" :style="toneStyle(card.tone)" :aria-label="`${card.font} specimen`">
+  <section :id="`card-${card.id}`" ref="root" class="card" :class="{ dup: duplicate }" :title="duplicate ? 'This font is used by more than one card' : undefined" :style="toneStyle(card.tone)" :aria-label="`${card.font} specimen`">
     <header class="bar">
       <div class="row">
-        <FontSearch :model-value="card.font" @update:model-value="emit('font', $event)" />
+        <FontSearch v-if="editing" autofocus :model-value="card.font" @update:model-value="emit('font', $event)" @close="doneEditing" />
+        <button
+          v-else
+          ref="titleBtn"
+          type="button"
+          class="title"
+          :class="{ unknown: !known }"
+          :style="{ fontFamily: fontStack(card.font), fontWeight: card.weight }"
+          title="Change font"
+          @click="editing = true"
+        >
+          <span class="name">{{ card.font }}</span>
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 5 5 5-5" />
+          </svg>
+        </button>
         <div class="actions">
+          <button type="button" class="icon" title="Copy CSS" aria-label="Copy CSS" @click="copyCss">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7 6-4 4 4 4M13 6l4 4-4 4M11.5 4l-3 12" />
+            </svg>
+          </button>
           <button
             type="button"
             class="icon star"
@@ -129,6 +186,41 @@ function onSize(event: Event) {
 .controls {
   flex-wrap: wrap;
   gap: 10px 18px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  flex: 1 1 200px;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 8px 2px 0;
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--vp-c-text-1);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.title .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title svg {
+  flex: none;
+  color: var(--vp-c-text-3);
+}
+.title:hover svg {
+  color: var(--vp-c-text-1);
+}
+.title:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+.title.unknown {
+  color: var(--vp-c-danger-1);
 }
 .actions {
   display: flex;
