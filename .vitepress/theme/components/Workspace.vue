@@ -115,10 +115,12 @@ async function share() {
       <label><input v-model="view.article" type="checkbox" /> Article</label>
       <label><input v-model="view.characters" type="checkbox" /> Characters</label>
       <label><input v-model="view.languages" type="checkbox" /> Languages</label>
+      <label><input v-model="view.ladder" type="checkbox" /> Weights</label>
       <label><input v-model="view.user" type="checkbox" /> User</label>
       <span class="sep" aria-hidden="true"></span>
       <label><input v-model="view.starredOnly" type="checkbox" /> Starred only ({{ starredCount }})</label>
       <label><input v-model="view.sort" type="checkbox" /> Sort A–Z</label>
+      <label><input v-model="view.neutral" type="checkbox" /> Neutral cards</label>
     </div>
 
     <div v-if="view.user" class="user-box">
@@ -188,7 +190,7 @@ async function share() {
     </div>
 
     <ul v-if="ordered.length" class="badges" aria-label="Fonts on this page">
-      <li v-for="card in ordered" :key="card.id" class="badge" :class="{ starred: card.starred }" :style="toneStyle(card.tone)">
+      <li v-for="card in ordered" :key="card.id" class="badge" :class="{ starred: card.starred }" :style="toneStyle(card.tone, view.neutral)">
         <button type="button" class="badge-name" :title="`Go to ${card.font}`" @click="reveal(card)">
           <svg v-if="card.starred" viewBox="0 0 20 20" width="11" height="11" fill="currentColor" aria-hidden="true">
             <path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7L10 2.8Z" />

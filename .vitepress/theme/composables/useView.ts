@@ -12,6 +12,10 @@ export const view = reactive({
   characters: false,
   /** Pangrams in other languages */
   languages: false,
+  /** Weight ladder: the family at every upright weight */
+  ladder: false,
+  /** Plain white/dark cards instead of the tinted palette */
+  neutral: false,
   /** Only show starred cards */
   starredOnly: false,
   /** Sort cards alphabetically by font name */

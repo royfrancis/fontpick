@@ -16,6 +16,8 @@ export interface Card {
   scale: number
   weight: number
   starred: boolean
+  /** Whole specimen set in italic (only when the family has italics) */
+  italic: boolean
   /** Index into the card colour palette. Derived from the first font, so it is stable between loads. */
   tone: number
 }
@@ -34,7 +36,7 @@ const nextId = () => `c${++seq}`
 export const clampSize = (n: number) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(Number(n)) || config.defaults.size))
 const validScale = (n: number) => SCALES.find((s) => Math.abs(s.value - Number(n)) < 0.0005)?.value ?? config.defaults.scale
 
-function makeCard(partial: CardConfig, starred = false): Card {
+function makeCard(partial: CardConfig & { italic?: boolean }, starred = false): Card {
   const upright = uprightWeights(findFont(partial.font))
   return {
     id: nextId(),
@@ -43,18 +45,20 @@ function makeCard(partial: CardConfig, starred = false): Card {
     scale: validScale(partial.scale ?? config.defaults.scale),
     weight: closest(upright, Number(partial.weight) || 700),
     starred,
+    italic: !!partial.italic,
     tone: toneFor(partial.font)
   }
 }
 
-// Compact saved/shared form: [[font, size, scale, weight], ...]. Only starred cards are ever packed.
-type Packed = [string, number, number, number][]
-const pack = (cards: Card[]): Packed => cards.map((c) => [c.font, c.size, c.scale, c.weight])
+// Compact saved/shared form: [[font, size, scale, weight, italic], ...]. Only starred cards are ever packed.
+// `italic` (1 or 0) was added later, so older saved and shared rows simply lack it.
+type Packed = [string, number, number, number, number?][]
+const pack = (cards: Card[]): Packed => cards.map((c) => [c.font, c.size, c.scale, c.weight, c.italic ? 1 : 0])
 const unpack = (rows: unknown): Card[] => {
   if (!Array.isArray(rows)) return []
   return rows
     .filter((r): r is Packed[number] => Array.isArray(r) && typeof r[0] === 'string' && r[0].length > 0 && r[0].length < 100)
-    .map(([font, size, scale, weight]) => makeCard({ font, size, scale, weight }, true))
+    .map(([font, size, scale, weight, italic]) => makeCard({ font, size, scale, weight, italic: italic === 1 }, true))
 }
 
 function toBase64Url(text: string) {

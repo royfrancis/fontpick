@@ -38,7 +38,8 @@ export function toneFor(name: string): number {
 }
 
 /** Inline custom properties for a tone; the stylesheet picks the light or dark one. */
-export function toneStyle(tone: number): Record<string, string> {
+export function toneStyle(tone: number, neutral = false): Record<string, string> {
+  if (neutral) return { '--card-light': '#ffffff', '--card-dark': 'hsl(240 4% 15%)' }
   const [h, s, l] = PALETTE[((tone % PALETTE.length) + PALETTE.length) % PALETTE.length]
   return {
     '--card-light': `hsl(${h} ${s}% ${l}%)`,

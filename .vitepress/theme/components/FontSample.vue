@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { findFont, fontStack, specimenWeights } from '../composables/fonts'
-import { stepVars } from '../composables/type-scale'
+import { findFont, fontStack, specimenWeights, uprightWeights } from '../composables/fonts'
+import { stepVars, WEIGHT_NAMES } from '../composables/type-scale'
 import { view } from '../composables/useView'
 import { userHtml } from '../composables/useMarkdown'
 
-const props = defineProps<{ family: string; size: number; scale: number; weight: number }>()
+const props = defineProps<{ family: string; size: number; scale: number; weight: number; italic?: boolean }>()
 
 const font = computed(() => findFont(props.family))
 const hasItalic = computed(() => !!font.value?.i.length)
+const ladder = computed(() => (uprightWeights(font.value).length > 1 ? uprightWeights(font.value) : []))
 
 const style = computed(() => {
   const w = specimenWeights(font.value, props.weight)
@@ -17,7 +18,8 @@ const style = computed(() => {
     '--w-body': w.body,
     '--w-bold': w.bold,
     '--w-head': w.heading,
-    fontFamily: fontStack(props.family)
+    fontFamily: fontStack(props.family),
+    fontStyle: props.italic && hasItalic.value ? 'italic' : undefined
   }
 })
 
@@ -106,6 +108,17 @@ const samples = [
         &amp; Co.
       </p>
     </template>
+
+    <section v-if="view.ladder" class="glyphs" aria-label="Weights">
+      <h2 class="h2">Weights</h2>
+      <p v-if="!ladder.length" class="small">This family has a single weight.</p>
+      <ul v-else class="ladder">
+        <li v-for="w in ladder" :key="w" :style="{ fontWeight: w }">
+          <span class="code">{{ w }} <small>{{ WEIGHT_NAMES[w] }}</small></span>
+          <span>Sphinx of black quartz, judge my vow 0123456789</span>
+        </li>
+      </ul>
+    </section>
 
     <section v-if="view.characters" class="glyphs" aria-label="Character set">
       <h2 class="h2">Character set</h2>
@@ -395,6 +408,31 @@ dd {
 .user-text :deep(td) {
   padding: 0.35em 0.7em;
   border: 1px solid var(--vp-c-divider);
+}
+.ladder {
+  display: grid;
+  gap: 0.5em;
+  padding: 0;
+  margin-top: 1em !important;
+  list-style: none;
+  line-height: 1.4;
+}
+.ladder li {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 0.6em;
+  align-items: baseline;
+  font-size: var(--step-1);
+}
+.ladder .code {
+  font-weight: var(--w-bold);
+}
+.ladder .code small {
+  display: block;
+  font-size: 0.8em;
+  font-weight: var(--w-body);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .samples {
   display: grid;

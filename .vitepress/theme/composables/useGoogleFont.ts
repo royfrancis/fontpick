@@ -15,12 +15,12 @@ function inject(href: string) {
 const encode = (family: string) => encodeURIComponent(family).replace(/%20/g, '+')
 
 /** Google Fonts CSS URL for just the weights a specimen uses (body, bold, heading, plus italics where they exist). */
-export function specimenUrl(family: string, heading: number): string | undefined {
+export function specimenUrl(family: string, heading: number, italic = false): string | undefined {
   const font = findFont(family)
   if (!font) return
   const { body, bold, heading: h } = specimenWeights(font, heading)
   const upright = [...new Set([body, bold, h])].sort((a, b) => a - b)
-  const italics = [...new Set([body, bold])].filter((w) => font.i.includes(w)).sort((a, b) => a - b)
+  const italics = [...new Set(italic ? [body, bold, h] : [body, bold])].filter((w) => font.i.includes(w)).sort((a, b) => a - b)
   const axis = !font.w.length
     ? `:ital,wght@${font.i.map((w) => `1,${w}`).join(';')}`
     : italics.length
@@ -31,9 +31,20 @@ export function specimenUrl(family: string, heading: number): string | undefined
   return `https://fonts.googleapis.com/css2?family=${encode(family)}${axis}&display=swap`
 }
 
-export function loadSpecimen(family: string, heading: number) {
-  const href = specimenUrl(family, heading)
+export function loadSpecimen(family: string, heading: number, italic = false) {
+  const href = specimenUrl(family, heading, italic)
   if (href) inject(href)
+}
+
+/** Every upright weight (and italic ones on request), for the weight ladder. */
+export function loadAllWeights(family: string, italic = false) {
+  const font = findFont(family)
+  if (!font || font.w.length < 2) return
+  const axis =
+    italic && font.i.length
+      ? `:ital,wght@${[...font.w.map((w) => `0,${w}`), ...font.i.map((w) => `1,${w}`)].join(';')}`
+      : `:wght@${font.w.join(';')}`
+  inject(`https://fonts.googleapis.com/css2?family=${encode(family)}${axis}&display=swap`)
 }
 
 /** Tiny subset containing just the family name, used to show each search result in its own face. */

@@ -3,8 +3,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from
 import type { Card } from '../composables/useFontStore'
 import { clampSize } from '../composables/useFontStore'
 import { findFont, fontStack, uprightWeights } from '../composables/fonts'
+import { view } from '../composables/useView'
 import { formatScale, SCALES, SIZE_MAX, SIZE_MIN, WEIGHT_NAMES } from '../composables/type-scale'
-import { loadSpecimen } from '../composables/useGoogleFont'
+import { loadAllWeights, loadSpecimen } from '../composables/useGoogleFont'
 import { toneStyle } from '../composables/palette'
 import { cardCss } from '../composables/css-export'
 import { showToast } from '../composables/useToast'
@@ -16,6 +17,8 @@ const emit = defineEmits<{ font: [family: string]; duplicate: []; remove: [] }>(
 
 const weights = computed(() => uprightWeights(findFont(props.card.font)))
 const known = computed(() => !!findFont(props.card.font))
+const hasItalic = computed(() => !!findFont(props.card.font)?.i.length)
+const italic = computed(() => props.card.italic && hasItalic.value)
 
 // Only ask Google for this card's font once it is near the viewport
 const root = ref<HTMLElement>()
@@ -34,7 +37,8 @@ onMounted(() => {
   observer.observe(root.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
-watchEffect(() => near.value && loadSpecimen(props.card.font, props.card.weight))
+watchEffect(() => near.value && loadSpecimen(props.card.font, props.card.weight, italic.value))
+watchEffect(() => near.value && view.ladder && loadAllWeights(props.card.font, italic.value))
 
 // The title is the font's name in its own face; clicking it swaps in the search
 const editing = ref(false)
@@ -62,7 +66,7 @@ function onSize(event: Event) {
 </script>
 
 <template>
-  <section :id="`card-${card.id}`" ref="root" class="card" :class="{ dup: duplicate }" :title="duplicate ? 'This font is used by more than one card' : undefined" :style="toneStyle(card.tone)" :aria-label="`${card.font} specimen`">
+  <section :id="`card-${card.id}`" ref="root" class="card" :class="{ dup: duplicate }" :title="duplicate ? 'This font is used by more than one card' : undefined" :style="toneStyle(card.tone, view.neutral)" :aria-label="`${card.font} specimen`">
     <header class="bar">
       <div class="row">
         <FontSearch v-if="editing" autofocus :model-value="card.font" @update:model-value="emit('font', $event)" @close="doneEditing" />
@@ -133,11 +137,22 @@ function onSize(event: Event) {
             <option v-for="w in weights" :key="w" :value="w">{{ w }} · {{ WEIGHT_NAMES[w] ?? '' }}</option>
           </select>
         </label>
+        <button
+          type="button"
+          class="ital"
+          :class="{ on: italic }"
+          :disabled="!hasItalic"
+          :aria-pressed="italic"
+          :title="hasItalic ? 'Set the specimen in italic' : 'This family has no italic'"
+          @click="card.italic = !card.italic"
+        >
+          I
+        </button>
       </div>
     </header>
     <p v-if="!known" class="warn">“{{ card.font }}” isn’t in the bundled font list. Showing it only if Google Fonts has it.</p>
     <div class="body">
-      <FontSample :family="card.font" :size="card.size" :scale="card.scale" :weight="card.weight" />
+      <FontSample :family="card.font" :size="card.size" :scale="card.scale" :weight="card.weight" :italic="card.italic" />
     </div>
   </section>
 </template>
@@ -293,6 +308,28 @@ select:focus,
   font-size: 11px;
   color: var(--vp-c-text-3);
   pointer-events: none;
+}
+.ital {
+  width: 30px;
+  height: 30px;
+  font: italic 600 15px/1 Georgia, serif;
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.ital:hover:not(:disabled) {
+  border-color: var(--vp-c-text-3);
+}
+.ital.on {
+  color: var(--vp-button-brand-text);
+  background: var(--vp-button-brand-bg);
+  border-color: transparent;
+}
+.ital:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .warn {
   margin: 0;
