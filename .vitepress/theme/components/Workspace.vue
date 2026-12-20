@@ -1,0 +1,479 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import config from '../../../fontpick.config'
+import { clampSize, useFontStore } from '../composables/useFontStore'
+import type { PageId } from '../composables/useFontStore'
+import { formatScale, SCALES, SIZE_MAX, SIZE_MIN } from '../composables/type-scale'
+import { toneStyle } from '../composables/palette'
+import { view } from '../composables/useView'
+import { ensureMarkdown } from '../composables/useMarkdown'
+import FontCard from './FontCard.vue'
+
+const props = defineProps<{ page: PageId }>()
+
+const store = useFontStore(props.page)
+const { state } = store
+const page = config.pages[props.page]
+const copied = ref(false)
+
+// Fonts used by more than one card on this page (names compared ignoring case)
+const duplicates = computed(() => {
+  const counts = new Map<string, number>()
+  for (const c of state.cards) counts.set(c.font.toLowerCase(), (counts.get(c.font.toLowerCase()) ?? 0) + 1)
+  return new Set([...counts].filter(([, n]) => n > 1).map(([font]) => font))
+})
+
+const starredCount = computed(() => state.cards.filter((c) => c.starred).length)
+
+// Alphabetical order is a view only: the underlying card order is kept, so unchecking restores it
+const ordered = computed(() =>
+  view.sort ? [...state.cards].sort((a, b) => a.font.localeCompare(b.font, undefined, { sensitivity: 'base' })) : state.cards
+)
+const visible = computed(() => (view.starredOnly ? ordered.value.filter((c) => c.starred) : ordered.value))
+
+/** Jump to a card from its badge, un-hiding it if "Starred only" would filter it out. */
+function reveal(card: { id: string; starred: boolean }) {
+  if (view.starredOnly && !card.starred) view.starredOnly = false
+  nextTick(() => {
+    const el = document.getElementById(`card-${card.id}`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && view.focus) view.focus = false
+}
+
+watch(() => view.user, (on) => on && ensureMarkdown())
+
+onMounted(() => {
+  // The filter belongs to the page; a share link in the URL switches it back on during init
+  view.starredOnly = false
+  view.focus = false
+  store.init()
+  if (view.user) ensureMarkdown()
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+function add() {
+  view.starredOnly = false
+  store.add()
+}
+
+function reset() {
+  if (starredCount.value && !window.confirm('Reset to the default fonts? This also removes your stars.')) return
+  store.reset()
+}
+
+function applyScale(event: Event) {
+  const select = event.target as HTMLSelectElement
+  const value = Number(select.value)
+  state.cards.forEach((c) => (c.scale = value))
+  select.value = ''
+}
+
+function applySize(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (input.value === '') return
+  const value = clampSize(Number(input.value))
+  state.cards.forEach((c) => (c.size = value))
+  input.value = ''
+}
+
+async function share() {
+  try {
+    await navigator.clipboard.writeText(store.shareUrl())
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1800)
+  } catch {
+    window.prompt('Copy this link', store.shareUrl())
+  }
+}
+</script>
+
+<template>
+  <div class="fp" :class="{ focus: view.focus }">
+    <div v-if="view.focus" class="veil" aria-hidden="true" @click="view.focus = false"></div>
+    <div class="show" role="group" aria-label="Card content">
+      <span class="show-label">Show</span>
+      <label><input v-model="view.article" type="checkbox" /> Article</label>
+      <label><input v-model="view.characters" type="checkbox" /> Characters</label>
+      <label><input v-model="view.languages" type="checkbox" /> Languages</label>
+      <label><input v-model="view.user" type="checkbox" /> User</label>
+      <span class="sep" aria-hidden="true"></span>
+      <label><input v-model="view.starredOnly" type="checkbox" /> Starred only ({{ starredCount }})</label>
+      <label><input v-model="view.sort" type="checkbox" /> Sort A–Z</label>
+    </div>
+
+    <div v-if="view.user" class="user-box">
+      <label for="user-text">Your text <span>Markdown supported</span></label>
+      <textarea
+        id="user-text"
+        v-model="view.userText"
+        rows="3"
+        spellcheck="false"
+        placeholder="Type or paste your own text, Markdown allowed. It is shown at the bottom of every card."
+      ></textarea>
+    </div>
+
+    <div class="toolbar">
+      <div class="intro">
+        <h1>{{ page.title }}</h1>
+        <p>{{ page.description }}</p>
+      </div>
+      <div class="tools">
+        <label class="ctl">
+          <span>All cards</span>
+          <select aria-label="Set scale for all cards" @change="applyScale">
+            <option value="" selected disabled>Scale…</option>
+            <option v-for="s in SCALES" :key="s.value" :value="s.value">{{ formatScale(s.value) }}</option>
+          </select>
+          <input
+            type="number"
+            :min="SIZE_MIN"
+            :max="SIZE_MAX"
+            placeholder="px"
+            aria-label="Set base size for all cards"
+            @change="applySize"
+          />
+        </label>
+        <button type="button" class="btn" @click="reset">Reset</button>
+        <button
+          type="button"
+          class="btn"
+          :disabled="!starredCount"
+          :title="starredCount ? 'Copy a link to your starred fonts (all pages)' : 'Star some fonts to share them'"
+          @click="share"
+        >
+          {{ copied ? 'Link copied' : `Share ★ ${starredCount}` }}
+        </button>
+        <button
+          type="button"
+          class="btn focus-btn"
+          :class="{ on: view.focus }"
+          :aria-pressed="view.focus"
+          title="Dim everything except the cards (Esc to exit)"
+          @click="view.focus = !view.focus"
+        >
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10Z" />
+            <circle cx="10" cy="10" r="2.3" />
+          </svg>
+          {{ view.focus ? 'Exit focus' : 'Focus' }}
+        </button>
+        <button type="button" class="btn primary" @click="add">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+          Add card
+        </button>
+      </div>
+    </div>
+
+    <ul v-if="ordered.length" class="badges" aria-label="Fonts on this page">
+      <li v-for="card in ordered" :key="card.id" class="badge" :class="{ starred: card.starred }" :style="toneStyle(card.tone)">
+        <button type="button" class="badge-name" :title="`Go to ${card.font}`" @click="reveal(card)">
+          <svg v-if="card.starred" viewBox="0 0 20 20" width="11" height="11" fill="currentColor" aria-hidden="true">
+            <path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7L10 2.8Z" />
+          </svg>
+          {{ card.font }}
+        </button>
+        <button type="button" class="badge-x" :title="`Remove ${card.font}`" :aria-label="`Remove ${card.font}`" @click="store.remove(card.id)">
+          <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m2 2 8 8M10 2 2 10" />
+          </svg>
+        </button>
+      </li>
+    </ul>
+
+    <div class="grid">
+      <FontCard
+        v-for="card in visible"
+        :key="card.id"
+        :card="card"
+        :duplicate="duplicates.has(card.font.toLowerCase())"
+        @font="store.setFont(card, $event)"
+        @duplicate="store.duplicate(card.id)"
+        @remove="store.remove(card.id)"
+      />
+    </div>
+    <p v-if="!visible.length" class="empty">
+      {{ view.starredOnly ? 'No starred fonts yet. Click ★ on a card to save it.' : 'No cards yet. Use “Add card” to start comparing.' }}
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.fp {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+.show {
+  position: sticky;
+  top: var(--vp-nav-height);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0 -24px 28px;
+  padding: 12px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--vp-c-bg);
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.show-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+.show label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--vp-c-text-1);
+}
+.show input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--vp-c-brand-1);
+  cursor: pointer;
+}
+.sep {
+  width: 1px;
+  height: 16px;
+  background: var(--vp-c-divider);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 24px;
+}
+h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  border: 0;
+  padding: 0;
+}
+.intro p {
+  margin: 6px 0 0;
+  color: var(--vp-c-text-2);
+  font-size: 15px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ctl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+}
+.ctl select,
+.ctl input {
+  height: 34px;
+  font: 500 13px/1 var(--vp-font-family-base);
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  outline: none;
+}
+.ctl select {
+  padding: 0 6px;
+}
+.ctl input {
+  width: 58px;
+  padding: 0 8px;
+}
+.ctl select:focus,
+.ctl input:focus {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  font: 600 13px/1 var(--vp-font-family-base);
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.btn:hover {
+  border-color: var(--vp-c-text-3);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn:disabled:hover {
+  border-color: var(--vp-c-divider);
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(10, 10, 16, 0.8);
+  backdrop-filter: blur(1.5px);
+  cursor: zoom-out;
+}
+.dark .veil {
+  background: rgba(0, 0, 0, 0.82);
+}
+/* Above the veil: every card, and the button that turns focus off */
+.fp.focus {
+  --card-z: 101;
+}
+.focus-btn {
+  position: relative;
+}
+.focus-btn.on {
+  z-index: 102;
+  color: var(--vp-button-brand-text);
+  background: var(--vp-button-brand-bg);
+  border-color: transparent;
+}
+.btn.primary {
+  color: var(--vp-button-brand-text);
+  background: var(--vp-button-brand-bg);
+  border-color: transparent;
+}
+.btn.primary:hover {
+  background: var(--vp-button-brand-hover-bg);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  gap: 20px;
+}
+.user-box {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 24px;
+}
+.user-box label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+.user-box label span {
+  margin-left: 6px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.8;
+}
+.user-box textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font: 400 14px/1.5 var(--vp-font-family-base);
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+}
+.user-box textarea:focus {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--card-light);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.dark .badge {
+  background: var(--card-dark);
+}
+.badge-name,
+.badge-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--vp-c-text-1);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.badge-name {
+  padding: 6px 4px 6px 11px;
+  border-radius: 999px 0 0 999px;
+}
+.badge-name svg {
+  color: var(--fp-star);
+}
+.badge-x {
+  justify-content: center;
+  width: 24px;
+  align-self: stretch;
+  color: var(--vp-c-text-2);
+  border-radius: 0 999px 999px 0;
+}
+.badge-name:hover {
+  text-decoration: underline;
+}
+.badge-x:hover {
+  color: var(--vp-c-danger-1);
+  background: var(--vp-c-danger-soft);
+}
+.badge-name:focus-visible,
+.badge-x:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -2px;
+}
+.empty {
+  padding: 64px 0;
+  text-align: center;
+  color: var(--vp-c-text-2);
+}
+@media (max-width: 640px) {
+  .fp {
+    padding: 0 16px 64px;
+  }
+  .show {
+    margin: 0 -16px 20px;
+    padding: 10px 16px;
+  }
+}
+</style>

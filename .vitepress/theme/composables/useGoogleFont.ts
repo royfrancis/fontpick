@@ -1,0 +1,37 @@
+import { inBrowser } from 'vitepress'
+import { findFont, specimenWeights } from './fonts'
+
+const loaded = new Set<string>()
+
+function inject(href: string) {
+  if (!inBrowser || loaded.has(href)) return
+  loaded.add(href)
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = href
+  document.head.appendChild(link)
+}
+
+const encode = (family: string) => encodeURIComponent(family).replace(/%20/g, '+')
+
+/** Load only the weights a specimen uses (body, bold, heading, plus their italics where they exist). */
+export function loadSpecimen(family: string, heading: number) {
+  const font = findFont(family)
+  if (!font) return
+  const { body, bold, heading: h } = specimenWeights(font, heading)
+  const upright = [...new Set([body, bold, h])].sort((a, b) => a - b)
+  const italics = [...new Set([body, bold])].filter((w) => font.i.includes(w)).sort((a, b) => a - b)
+  const axis = !font.w.length
+    ? `:ital,wght@${font.i.map((w) => `1,${w}`).join(';')}`
+    : italics.length
+      ? `:ital,wght@${[...upright.map((w) => `0,${w}`), ...italics.map((w) => `1,${w}`)].join(';')}`
+      : font.w.length > 1 || font.w[0] !== 400
+        ? `:wght@${upright.join(';')}`
+        : ''
+  inject(`https://fonts.googleapis.com/css2?family=${encode(family)}${axis}&display=swap`)
+}
+
+/** Tiny subset containing just the family name, used to show each search result in its own face. */
+export function loadPreview(family: string) {
+  inject(`https://fonts.googleapis.com/css2?family=${encode(family)}&text=${encodeURIComponent(family)}&display=swap`)
+}

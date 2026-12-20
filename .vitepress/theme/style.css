@@ -1,0 +1,87 @@
+:root {
+  --vp-font-family-base: 'Sora', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --vp-c-brand-1: #1b4d3e;
+  --vp-c-brand-2: #143a2f;
+  --vp-c-brand-3: #1b4d3e;
+  --vp-c-brand-soft: rgba(27, 77, 62, 0.12);
+  --vp-nav-height: 56px;
+  --vp-layout-top-height: 0px;
+}
+
+.dark {
+  --vp-c-brand-1: #6fc2a3;
+  --vp-c-brand-2: #52a688;
+  --vp-c-brand-3: #2a7a5f;
+  --vp-c-brand-soft: rgba(111, 194, 163, 0.18);
+}
+
+/* Minimal chrome: a slim nav with just the wordmark and the appearance toggle */
+.VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root {
+  --fp-star: #d48806;
+}
+.dark {
+  --fp-star: #f5b82e;
+}
+
+/* Card backgrounds come from the palette in composables/palette.ts (set inline on each card) */
+:root {
+  --fp-bar-bg: rgba(255, 255, 255, 0.55);
+}
+.dark {
+  --fp-bar-bg: rgba(0, 0, 0, 0.18);
+}
+
+/* Footer: copyright on the left, message on the right, stacked and centred on narrow screens */
+footer.VPFooter {
+  padding: 28px 24px;
+}
+footer.VPFooter .container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 40px;
+  max-width: 1392px; /* the content width of the card grid */
+  text-align: left;
+}
+footer.VPFooter .message,
+footer.VPFooter .copyright {
+  margin: 0;
+  font-size: 13px;
+}
+footer.VPFooter .copyright {
+  order: -1;
+  text-align: left;
+}
+footer.VPFooter .message {
+  text-align: right;
+}
+@media (max-width: 720px) {
+  footer.VPFooter {
+    padding: 24px 16px;
+  }
+  footer.VPFooter .container {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  footer.VPFooter .copyright,
+  footer.VPFooter .message {
+    text-align: center;
+  }
+}
+.VPFooter .message a,
+.VPFooter .copyright a {
+  color: var(--vp-c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.VPFooter .message a:hover,
+.VPFooter .copyright a:hover {
+  color: var(--vp-c-brand-1);
+}
