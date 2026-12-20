@@ -64,11 +64,8 @@ const sans = [
   'Urbanist',
   'Sora',
   'Funnel Sans',
-  'Cal Sans',
   'Red Hat Display',
-  'Archivo Narrow',
   'Jost',
-  'Archivo',
   'Encode Sans',
   'Oxygen'
 ]
@@ -81,7 +78,9 @@ const serif = [
   'Playfair Display',
   'Neuton',
   'Newsreader',
-  'Bree Serif'
+  'Bitter',
+  'Aleo',
+  'Gloock'
 ]
 
 const print = [

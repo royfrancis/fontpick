@@ -3,6 +3,9 @@ import { defineConfig } from 'vitepress'
 const favicon =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b4d3e'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='white'%3EAa%3C/text%3E%3C/svg%3E"
 
+// Build date: the site is rebuilt and deployed on every push to main
+const updated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
 export default defineConfig({
   title: 'fontpick',
   // Set by the Pages workflow (e.g. /fontpick/); local dev and preview serve from /
@@ -20,8 +23,7 @@ export default defineConfig({
   themeConfig: {
     siteTitle: 'fontpick',
     footer: {
-      message:
-        'Fonts are served by <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a> and belong to their designers.',
+      message: `Fonts via <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a> · Updated ${updated}`,
       copyright:
         `© ${new Date().getFullYear()} Roy Francis · <a href="https://github.com/royfrancis/fontpick" target="_blank" rel="noopener">GitHub</a> · Built with <a href="https://vitepress.dev" target="_blank" rel="noopener">VitePress</a>`
     },

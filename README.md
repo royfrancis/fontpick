@@ -1,20 +1,16 @@
-# fontpick
+# fontpick [![deploy](https://github.com/royfrancis/fontpick/actions/workflows/deploy.yml/badge.svg)](https://github.com/royfrancis/fontpick/actions/workflows/deploy.yml)
 
-[![deploy](https://github.com/royfrancis/fontpick/actions/workflows/deploy.yml/badge.svg)](https://github.com/royfrancis/fontpick/actions/workflows/deploy.yml)
-
-Live site: <https://royfrancis.github.io/fontpick/>
-
-A [VitePress](https://vitepress.dev) site to test, compare and visualize Google Fonts.
+A [VitePress](https://vitepress.dev) site to test, compare and visualize Google Fonts: <https://royfrancis.github.io/fontpick/>
 
 ## Features
 
 - Preview any Google font
 - Add or remove font cards
-- Curated default lists of fonts for each category
+- Curated default lists of fonts for each font category
 - Adjust font size and font scale
 - Toggle the article, character set and language samples
+- Preview font specimens
 - Star fonts to save them in your browser and share them
-- Sort cards A–Z; every font on a page is a badge at the top, with an ✕ to remove it
 - Focus mode dims the interface and showcases the cards
 - Add your own text (Markdown supported) to cards
 
@@ -38,4 +34,4 @@ GOOGLE_FONTS_API_KEY=... npm run fonts:update   # official API
 
 ---
 
-2027 • Roy Francis
+2026 • Roy Francis
