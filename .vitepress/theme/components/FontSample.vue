@@ -37,6 +37,10 @@ const charset = [
   { label: 'Greek', text: 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ αβγδεζηθικλμνξοπρστυφχψως ά έ ή ί ό ύ ώ' }
 ]
 
+// Everyday punctuation, grouped so that related marks sit together. Marks that code fonts join into
+// one ligature (a pipe next to a dash, a forward slash next to a back slash) are kept apart
+const punctuation = '"\'“”‘’()[]{}<>:;!?&@#$%|/-–—=\\'
+
 const samples = [
   { lang: 'fr', text: 'Voix ambiguë d’un cœur qui au zéphyr préfère les jattes de kiwi.' },
   { lang: 'de', text: 'Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich.' },
@@ -50,11 +54,61 @@ const samples = [
   { lang: 'el', text: 'Ξεσκεπάζω την ψυχοφθόρα βδελυγμία.' },
   { lang: 'vi', text: 'Ăn quả nhớ kẻ trồng cây.' }
 ]
+
+// Short snippets in different languages with the sequences code fonts are judged on: arrows,
+// comparisons, brackets and look-alike characters, then a plain block of glyphs and ligatures
+const snippets = [
+  {
+    lang: 'JavaScript',
+    code: `// Delay a call until input settles
+const debounce = (fn, wait = 200) => {
+  let timer
+  return (...args) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => fn(...args), wait)
+  }
+}`
+  },
+  {
+    lang: 'Python',
+    code: `# Group words by their first letter
+from collections import defaultdict
+
+def group_words(words: list[str]) -> dict[str, list[str]]:
+    groups = defaultdict(list)
+    for word in words:
+        if word != "" and word[0].isalpha():
+            groups[word[0].lower()].append(word)
+    return groups`
+  },
+  {
+    lang: 'Rust',
+    code: `// Parse a port number, rejecting reserved ones
+fn parse_port(input: &str) -> Result<u16, String> {
+    match input.trim().parse::<u16>() {
+        Ok(port) if port >= 1024 => Ok(port),
+        Ok(_) => Err(String::from("port is reserved")),
+        Err(e) => Err(format!("invalid port: {e}")),
+    }
+}`
+  },
+  {
+    lang: 'Glyphs and ligatures',
+    code: String.raw`oO08 iIlL1 g9qCGQ ~-+=>
+oöäøO0Ø |Ll1Iit7 '!#%&/\ ()[]{}<> $¢@*^~-:;,_±|?+= agktpry
+H= x= += -= <= >= ~= ^= |= %= -> &=
+== != && ++ |> <> <- <= <~ /= |=> -> ->> __
+[](){}<>@#
+|Ll1It!
+,. :;
+0oöäøO`
+  }
+]
 </script>
 
 <template>
   <article class="post" :style="style" :class="{ 'no-italic': !hasItalic }">
-    <header class="head">
+    <header v-if="view.headline" class="head">
       <p class="eyebrow">Design · Typography</p>
       <h1 class="title">The quiet craft of choosing a typeface</h1>
       <p class="lead">
@@ -113,7 +167,10 @@ const samples = [
       <ul v-else class="ladder">
         <li v-for="w in ladder" :key="w" :style="{ fontWeight: w }">
           <span class="code">{{ w }} <small>{{ WEIGHT_NAMES[w] }}</small></span>
-          <span>Sphinx of black quartz, judge my vow 0123456789</span>
+          <span>
+            Sphinx of black quartz, judge my vow 0123456789
+            <span class="punct">{{ punctuation }}</span>
+          </span>
         </li>
       </ul>
     </section>
@@ -136,6 +193,16 @@ const samples = [
           <span>{{ p.text }}</span>
         </li>
       </ul>
+    </section>
+
+    <section v-if="view.code" class="glyphs" aria-label="Code">
+      <h2 class="h2">Code</h2>
+      <div class="snippets">
+        <div v-for="s in snippets" :key="s.lang" class="snippet-group">
+          <p class="code">{{ s.lang }}</p>
+          <pre class="snippet"><code>{{ s.code }}</code></pre>
+        </div>
+      </div>
     </section>
 
     <section v-if="view.user" class="glyphs user" aria-label="Your text">
@@ -264,10 +331,12 @@ strong {
 }
 
 /* Character set */
-.glyphs {
+/* Spacing only separates a section from whatever is shown before it */
+.post > * + .glyphs {
   margin-top: 3em;
-  padding-top: 0.5em;
-  border-top: 1px solid var(--vp-c-divider);
+}
+.glyphs > .h2:first-child {
+  margin-top: 0 !important;
 }
 .charset {
   display: grid;
@@ -422,6 +491,10 @@ dd {
   align-items: baseline;
   font-size: var(--step-1);
 }
+.ladder .punct {
+  display: block;
+  font-size: 0.85em;
+}
 .ladder .code {
   font-weight: var(--w-bold);
 }
@@ -431,6 +504,31 @@ dd {
   font-weight: var(--w-body);
   letter-spacing: 0;
   text-transform: none;
+}
+.snippets {
+  display: grid;
+  gap: 0.8em;
+  margin-top: 1em !important;
+}
+.snippet-group {
+  display: grid;
+  gap: 0.4em;
+}
+/* pre and code default to the browser's monospace font: use the card's font instead */
+.snippet,
+.snippet code {
+  font-family: inherit;
+}
+.snippet {
+  margin: 0;
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+  font-size: 0.9em;
+  line-height: 1.6;
+  tab-size: 2;
+  overflow-wrap: normal;
+  background: var(--fp-bar-bg);
+  border-radius: 8px;
 }
 .samples {
   display: grid;

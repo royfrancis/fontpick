@@ -5,7 +5,7 @@ import { clampSize, useFontStore } from '../composables/useFontStore'
 import type { PageId } from '../composables/useFontStore'
 import { formatScale, SCALES, SIZE_MAX, SIZE_MIN } from '../composables/type-scale'
 import { toneStyle } from '../composables/palette'
-import { view } from '../composables/useView'
+import { applyPageContent, view } from '../composables/useView'
 import { ensureMarkdown } from '../composables/useMarkdown'
 import { hideToast, showToast, toast } from '../composables/useToast'
 import Dropdown from './Dropdown.vue'
@@ -18,6 +18,8 @@ const { state } = store
 const page = config.pages[props.page]
 const copied = ref(false)
 
+applyPageContent(props.page, page.view)
+
 // Fonts used by more than one card on this page (names compared ignoring case)
 const duplicates = computed(() => {
   const counts = new Map<string, number>()
@@ -29,7 +31,7 @@ const starredCount = computed(() => state.cards.filter((c) => c.starred).length)
 
 // Number of view options switched on, shown on the View button
 const viewCount = computed(
-  () => [view.article, view.characters, view.languages, view.ladder, view.user, view.starredOnly, view.sort, view.neutral].filter(Boolean).length
+  () => [view.headline, view.article, view.characters, view.languages, view.code, view.ladder, view.user, view.starredOnly, view.sort, view.neutral].filter(Boolean).length
 )
 
 // Alphabetical order is a view only: the underlying card order is kept, so unchecking restores it
@@ -147,9 +149,11 @@ async function share() {
           </button>
         </template>
         <span class="menu-label">Card content</span>
+        <label class="opt"><input v-model="view.headline" type="checkbox" /> Headline</label>
         <label class="opt"><input v-model="view.article" type="checkbox" /> Article</label>
         <label class="opt"><input v-model="view.characters" type="checkbox" /> Characters</label>
         <label class="opt"><input v-model="view.languages" type="checkbox" /> Languages</label>
+        <label class="opt"><input v-model="view.code" type="checkbox" /> Code</label>
         <label class="opt"><input v-model="view.ladder" type="checkbox" /> Weights</label>
         <label class="opt"><input v-model="view.user" type="checkbox" /> User</label>
         <span class="menu-label">Cards</span>

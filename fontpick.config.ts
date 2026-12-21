@@ -1,7 +1,7 @@
 /**
  * fontpick defaults.
  *
- * Each page (`sans` → "/", `serif` → "/serif", `print` → "/print") has its own default `cards` and `suggestions`.
+ * Each page (`sans` → "/", `serif` → "/serif", `print` → "/print", `mono` → "/mono") has its own default `cards` and `suggestions`.
  * A card leaves out anything it doesn't need and falls back to `defaults`. Any Google Fonts family name works.
  *
  * Visitors' starred cards are saved in their browser and shown on top of these defaults.
@@ -18,9 +18,14 @@ export interface CardConfig {
   weight?: number
 }
 
+/** Parts of a card that the View menu can switch on or off */
+export type ContentOption = 'headline' | 'article' | 'characters' | 'languages' | 'code' | 'ladder' | 'user'
+
 export interface PageConfig {
   title: string
   description: string
+  /** Card content shown when the page opens, overriding the built-in defaults (headline only) */
+  view?: Partial<Record<ContentOption, boolean>>
   cards: CardConfig[]
   /** Families suggested (in order) by "Add card" */
   suggestions: string[]
@@ -28,7 +33,7 @@ export interface PageConfig {
 
 export interface SiteConfig {
   defaults: { size: number; scale: number }
-  pages: { sans: PageConfig; serif: PageConfig; print: PageConfig }
+  pages: { sans: PageConfig; serif: PageConfig; print: PageConfig; mono: PageConfig }
 }
 
 const sans = [
@@ -92,6 +97,23 @@ const print = [
   'Crimson Text'
 ]
 
+const mono = [
+  'Fira Code',
+  'Fira Mono',
+  'IBM Plex Mono',
+  'JetBrains Mono',
+  'Inconsolata',
+  'Noto Sans Mono',
+  'Oxygen Mono',
+  'PT Mono',
+  'Roboto Mono',
+  'Source Code Pro',
+  'Space Mono',
+  'Spline Sans Mono',
+  'Ubuntu Mono',
+  'Victor Mono'
+]
+
 const config: SiteConfig = {
   defaults: { size: 16, scale: 1.25 },
   pages: {
@@ -112,6 +134,13 @@ const config: SiteConfig = {
       description: 'Compare typefaces with a long tradition in books, magazines and print.',
       cards: print.map((font) => ({ font })),
       suggestions: ['EB Garamond', 'Cormorant Garamond', 'Libre Baskerville', 'Lora', 'Source Serif 4', 'Crimson Pro']
+    },
+    mono: {
+      title: 'Monospaced fonts',
+      description: 'Compare fixed-width typefaces for code, terminals and technical text.',
+      view: { headline: false, code: true },
+      cards: mono.map((font) => ({ font })),
+      suggestions: ['DM Mono', 'Geist Mono', 'Red Hat Mono', 'Courier Prime', 'Anonymous Pro', 'Overpass Mono']
     }
   }
 }

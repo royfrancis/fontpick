@@ -30,7 +30,8 @@ export default defineConfig({
     nav: [
       { text: 'Sans Serif', link: '/' },
       { text: 'Serif', link: '/serif' },
-      { text: 'Print', link: '/print' }
+      { text: 'Print', link: '/print' },
+      { text: 'Monospaced', link: '/mono' }
     ]
   }
 })
