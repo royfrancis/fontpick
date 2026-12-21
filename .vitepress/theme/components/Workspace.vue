@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import config from '../../../fontpick.config'
 import { clampSize, useFontStore } from '../composables/useFontStore'
 import type { PageId } from '../composables/useFontStore'
@@ -40,13 +40,9 @@ const ordered = computed(() =>
 )
 const visible = computed(() => (view.starredOnly ? ordered.value.filter((c) => c.starred) : ordered.value))
 
-/** Jump to a card from its badge, un-hiding it if "Starred only" would filter it out. */
-function reveal(card: { id: string; starred: boolean }) {
-  if (view.starredOnly && !card.starred) view.starredOnly = false
-  nextTick(() => {
-    const el = document.getElementById(`card-${card.id}`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  })
+/** Jump to a card from its badge. */
+function reveal(card: { id: string }) {
+  document.getElementById(`card-${card.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 function onKey(event: KeyboardEvent) {
@@ -123,8 +119,8 @@ async function share() {
       <p>{{ page.description }}</p>
     </div>
 
-    <ul v-if="ordered.length" class="badges" aria-label="Fonts on this page">
-      <li v-for="card in ordered" :key="card.id" class="badge" :class="{ starred: card.starred }" :style="toneStyle(card.tone, view.neutral)">
+    <ul v-if="visible.length" class="badges" aria-label="Fonts on this page">
+      <li v-for="card in visible" :key="card.id" class="badge" :class="{ starred: card.starred }" :style="toneStyle(card.tone, view.neutral)">
         <button type="button" class="badge-name" :title="`Go to ${card.font}`" @click="reveal(card)">
           <svg v-if="card.starred" viewBox="0 0 20 20" width="11" height="11" fill="currentColor" aria-hidden="true">
             <path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7L10 2.8Z" />
