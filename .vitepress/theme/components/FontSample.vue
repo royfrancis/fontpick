@@ -125,40 +125,42 @@ H= x= += -= <= >= ~= ^= |= %= -> &=
         </span>
       </p>
 
-      <p>
-        Every page begins with a decision nobody sees. Before the first headline is written, before the colours are
-        chosen, someone picks the letters that will carry every <strong>word</strong> that follows. Get it right and the
-        text simply <em>feels</em> trustworthy; get it wrong and readers leave without ever knowing why.
-      </p>
-      <p>
-        I have spent twelve years setting type for magazines, apps and the occasional wedding invitation. In that time
-        I’ve learned that “good” is rarely about beauty alone. It’s about fit: the right tone, at the right size, in the
-        right place, for the right person — at 8:30 on a Tuesday morning, on a cracked phone screen.
-      </p>
+      <div class="prose">
+        <p>
+          Every page begins with a decision nobody sees. Before the first headline is written, before the colours are
+          chosen, someone picks the letters that will carry every <strong>word</strong> that follows. Get it right and
+          the text simply <em>feels</em> trustworthy; get it wrong and readers leave without ever knowing why.
+        </p>
+        <p>
+          I have spent twelve years setting type for magazines, apps and the occasional wedding invitation. In that
+          time I’ve learned that “good” is rarely about beauty alone. It’s about fit: the right tone, at the right size,
+          in the right place, for the right person — at 8:30 on a Tuesday morning, on a cracked phone screen.
+        </p>
 
-      <h2 class="h2">Start with the reader, not the font</h2>
-      <p>
-        A long-form essay asks for generous spacing, a calm rhythm and numerals that sit quietly in the text. A dashboard
-        wants the opposite: tight, tabular figures such as 1,204 · 98.6% · $3,450.00 that line up in a column. Ask
-        what the reader is doing, then ask what the type should <em>get out of the way</em> of.
-      </p>
+        <h2 class="h2">Start with the reader, not the font</h2>
+        <p>
+          A long-form essay asks for generous spacing, a calm rhythm and numerals that sit quietly in the text. A
+          dashboard wants the opposite: tight, tabular figures such as 1,204 · 98.6% · $3,450.00 that line up in a
+          column. Ask what the reader is doing, then ask what the type should <em>get out of the way</em> of.
+        </p>
 
-      <h3 class="h3">Three questions worth asking</h3>
-      <ol class="list">
-        <li><strong>Is it legible?</strong> Can you tell an uppercase “I”, a lowercase “l” and a numeral “1” apart?</li>
-        <li><strong>Does it have range?</strong> Weights from light to black, and a true italic, give you room to work.</li>
-        <li><strong>Will it travel?</strong> Names like Zoë, Łukasz and Søren, and prices in €, £ or ¥, must all look right.</li>
-      </ol>
+        <h3 class="h3">Three questions worth asking</h3>
+        <ol class="list">
+          <li><strong>Is it legible?</strong> Can you tell an uppercase “I”, a lowercase “l” and a numeral “1” apart?</li>
+          <li><strong>Does it have range?</strong> Weights from light to black, and a true italic, give you room to work.</li>
+          <li><strong>Will it travel?</strong> Names like Zoë, Łukasz and Søren, and prices in €, £ or ¥, must all look right.</li>
+        </ol>
 
-      <h2 class="h2">What the numbers say</h2>
-      <p>
-        In our last survey of 2,480 readers, 73% said they finished articles set at a comfortable size, compared with
-        just 41% for cramped ones. Line length mattered too: 45–75 characters per line won, every time (p &lt; 0.01).
-      </p>
-      <p class="small">
-        Source: internal reading study, n = 2,480. Figures are rounded. © 2026 Lindqvist
-        &amp; Co.
-      </p>
+        <h2 class="h2">What the numbers say</h2>
+        <p>
+          In our last survey of 2,480 readers, 73% said they finished articles set at a comfortable size, compared with
+          just 41% for cramped ones. Line length mattered too: 45–75 characters per line won, every time (p &lt; 0.01).
+        </p>
+        <p class="small">
+          Source: internal reading study, n = 2,480. Figures are rounded. © 2026 Lindqvist
+          &amp; Co.
+        </p>
+      </div>
     </template>
 
     <section v-if="view.ladder" class="glyphs" aria-label="Weights">
@@ -290,29 +292,55 @@ strong {
 }
 
 /* Body */
-.byline + p {
-  margin-top: 2em;
+/* A readable measure, with spacing that follows the content: tight between paragraphs, open above
+   headings and close below them. The extra .post keeps these ahead of the margin reset above. */
+.post > .prose {
+  max-width: 66ch;
+  margin-top: 2.2em;
+  line-height: 1.65;
+}
+.post .prose > * + * {
+  margin-top: 0.7em;
+}
+.prose p {
+  text-wrap: pretty;
 }
 .h2 {
   font-size: var(--step-2);
   font-weight: var(--w-head);
   line-height: 1.25;
   letter-spacing: -0.01em;
-  margin-top: 2.2em !important;
+  text-wrap: balance;
 }
 .h3 {
   font-size: var(--step-1);
   font-weight: var(--w-head);
   line-height: 1.3;
-  margin-top: 1.8em !important;
+  text-wrap: balance;
+}
+.post .prose > .h2 {
+  margin-top: 1.1em;
+}
+.post .prose > .h3 {
+  margin-top: 1em;
+}
+.post .prose > :is(.h2, .h3) + * {
+  margin-top: 0.6em;
 }
 .list {
-  padding: 0;
+  padding-left: 1.6em;
   /* VitePress resets list-style to none */
-  list-style: decimal inside;
+  list-style: decimal outside;
+}
+.list li {
+  padding-left: 0.3em;
+}
+.list li::marker {
+  font-weight: var(--w-bold);
+  color: var(--vp-c-text-3);
 }
 .list li + li {
-  margin-top: 0.7em;
+  margin-top: 0.6em;
 }
 .pull {
   margin: 2em 0 !important;
@@ -328,6 +356,12 @@ strong {
   font-size: var(--step--1);
   line-height: 1.6;
   color: var(--vp-c-text-2);
+}
+/* The source note closes the article like a footnote */
+.post .prose > .small {
+  margin-top: 2.4em;
+  padding-top: 1em;
+  border-top: 1px solid var(--vp-c-divider);
 }
 
 /* Character set */
