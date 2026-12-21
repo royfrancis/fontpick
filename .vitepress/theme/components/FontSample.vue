@@ -5,14 +5,14 @@ import { stepVars, WEIGHT_NAMES } from '../composables/type-scale'
 import { view } from '../composables/useView'
 import { userHtml } from '../composables/useMarkdown'
 
-const props = defineProps<{ family: string; size: number; scale: number; weight: number; italic?: boolean }>()
+const props = defineProps<{ family: string; size: number; scale: number; weight: number; body: number; italic?: boolean }>()
 
 const font = computed(() => findFont(props.family))
 const hasItalic = computed(() => !!font.value?.i.length)
 const ladder = computed(() => (uprightWeights(font.value).length > 1 ? uprightWeights(font.value) : []))
 
 const style = computed(() => {
-  const w = specimenWeights(font.value, props.weight)
+  const w = specimenWeights(font.value, props.weight, props.body)
   return {
     ...stepVars(props.size, props.scale),
     '--w-body': w.body,

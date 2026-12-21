@@ -3,9 +3,9 @@ import { specimenUrl } from './useGoogleFont'
 import { STEPS, stepSize } from './type-scale'
 
 /** Ready-to-paste CSS for a card: font import, type scale variables and the heading/body rules it previews. */
-export function cardCss(card: { font: string; size: number; scale: number; weight: number }): string {
-  const w = specimenWeights(findFont(card.font), card.weight)
-  const url = specimenUrl(card.font, card.weight)
+export function cardCss(card: { font: string; size: number; scale: number; weight: number; body: number }): string {
+  const w = specimenWeights(findFont(card.font), card.weight, card.body)
+  const url = specimenUrl(card.font, card.weight, card.body)
   const steps = STEPS.map((n) => `  --step-${n}: ${stepSize(card.size, card.scale, n)}px;`).join('\n')
   return [
     url ? `@import url('${url}');\n` : `/* "${card.font}" isn't in the bundled font list; check it exists on Google Fonts */\n`,

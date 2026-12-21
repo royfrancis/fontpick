@@ -629,13 +629,26 @@ h1 {
   text-align: center;
   color: var(--vp-c-text-2);
 }
+/* Below this width the theme pins its own "Return to top" bar to the top, so the toolbar sits directly under it */
+@media (max-width: 959px) {
+  .toolbar {
+    top: 48px;
+  }
+}
 @media (max-width: 640px) {
   .fp {
     padding: 0 16px 64px;
   }
   .toolbar {
+    justify-content: center;
     margin: 0 -16px 20px;
     padding: 10px 16px;
+  }
+  .spacer {
+    display: none;
+  }
+  .badges {
+    justify-content: center;
   }
 }
 </style>

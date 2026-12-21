@@ -9,6 +9,7 @@ import { loadAllWeights, loadSpecimen } from '../composables/useGoogleFont'
 import { toneStyle } from '../composables/palette'
 import { cardCss } from '../composables/css-export'
 import { showToast } from '../composables/useToast'
+import Dropdown from './Dropdown.vue'
 import FontSearch from './FontSearch.vue'
 import FontSample from './FontSample.vue'
 
@@ -37,7 +38,7 @@ onMounted(() => {
   observer.observe(root.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
-watchEffect(() => near.value && loadSpecimen(props.card.font, props.card.weight, italic.value))
+watchEffect(() => near.value && loadSpecimen(props.card.font, props.card.weight, props.card.body, italic.value))
 watchEffect(() => near.value && view.ladder && loadAllWeights(props.card.font, italic.value))
 
 // The title is the font's name in its own face; clicking it swaps in the search
@@ -115,44 +116,64 @@ function onSize(event: Event) {
               <path d="m5 5 10 10M15 5 5 15" />
             </svg>
           </button>
+          <Dropdown align="end" label="Type settings">
+            <template #trigger="{ open, toggle }">
+              <button type="button" class="icon" title="Type settings" aria-label="Type settings" aria-haspopup="true" :aria-expanded="open" @click="toggle">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                  <path d="M3 5.5h8M15 5.5h2M3 14.5h2M9 14.5h8" />
+                  <circle cx="13" cy="5.5" r="2" />
+                  <circle cx="7" cy="14.5" r="2" />
+                </svg>
+              </button>
+            </template>
+            <div class="settings">
+              <label class="ctl">
+                <span>Size</span>
+                <span class="unit">
+                  <input type="number" :min="SIZE_MIN" :max="SIZE_MAX" step="1" inputmode="numeric" :value="card.size" @change="onSize" />
+                  <i>px</i>
+                </span>
+              </label>
+              <label class="ctl">
+                <span>Scale</span>
+                <select v-model.number="card.scale">
+                  <option v-for="s in SCALES" :key="s.value" :value="s.value">{{ formatScale(s.value) }} · {{ s.name }}</option>
+                </select>
+              </label>
+              <label class="ctl">
+                <span>Body</span>
+                <select v-model.number="card.body">
+                  <option v-for="w in weights" :key="w" :value="w">{{ w }} · {{ WEIGHT_NAMES[w] ?? '' }}</option>
+                </select>
+              </label>
+              <label class="ctl">
+                <span>Heading</span>
+                <select v-model.number="card.weight">
+                  <option v-for="w in weights" :key="w" :value="w">{{ w }} · {{ WEIGHT_NAMES[w] ?? '' }}</option>
+                </select>
+              </label>
+              <div class="ctl">
+                <span>Italic</span>
+                <button
+                  type="button"
+                  class="ital"
+                  :class="{ on: italic }"
+                  :disabled="!hasItalic"
+                  :aria-pressed="italic"
+                  :title="hasItalic ? 'Set the specimen in italic' : 'This family has no italic'"
+                  @click="card.italic = !card.italic"
+                >
+                  I
+                </button>
+              </div>
+            </div>
+          </Dropdown>
         </div>
-      </div>
-      <div class="row controls">
-        <label class="ctl">
-          <span>Scale</span>
-          <select v-model.number="card.scale">
-            <option v-for="s in SCALES" :key="s.value" :value="s.value">{{ formatScale(s.value) }} · {{ s.name }}</option>
-          </select>
-        </label>
-        <label class="ctl">
-          <span>Size</span>
-          <span class="unit">
-            <input type="number" :min="SIZE_MIN" :max="SIZE_MAX" step="1" inputmode="numeric" :value="card.size" @change="onSize" />
-            <i>px</i>
-          </span>
-        </label>
-        <label class="ctl">
-          <span>Weight</span>
-          <select v-model.number="card.weight">
-            <option v-for="w in weights" :key="w" :value="w">{{ w }} · {{ WEIGHT_NAMES[w] ?? '' }}</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          class="ital"
-          :class="{ on: italic }"
-          :disabled="!hasItalic"
-          :aria-pressed="italic"
-          :title="hasItalic ? 'Set the specimen in italic' : 'This family has no italic'"
-          @click="card.italic = !card.italic"
-        >
-          I
-        </button>
       </div>
     </header>
     <p v-if="!known" class="warn">“{{ card.font }}” isn’t in the bundled font list. Showing it only if Google Fonts has it.</p>
     <div class="body">
-      <FontSample :family="card.font" :size="card.size" :scale="card.scale" :weight="card.weight" :italic="card.italic" />
+      <FontSample :family="card.font" :size="card.size" :scale="card.scale" :weight="card.weight" :body="card.body" :italic="card.italic" />
     </div>
   </section>
 </template>
@@ -187,6 +208,8 @@ function onSize(event: Event) {
 .bar {
   position: relative;
   display: grid;
+  /* Let rows shrink below their content width so a long font name is truncated instead of pushing the buttons out */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 16px 18px;
   background: var(--fp-bar-bg);
@@ -197,10 +220,7 @@ function onSize(event: Event) {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.controls {
-  flex-wrap: wrap;
-  gap: 10px 18px;
+  min-width: 0;
 }
 .title {
   display: flex;
@@ -239,6 +259,7 @@ function onSize(event: Event) {
 }
 .actions {
   display: flex;
+  flex: none;
   gap: 2px;
 }
 .icon {
@@ -260,10 +281,16 @@ function onSize(event: Event) {
 .icon.star.on:hover {
   color: var(--fp-star);
 }
+.settings {
+  display: grid;
+  gap: 10px;
+  padding: 2px 4px;
+}
 .ctl {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 16px;
   font-size: 12px;
   font-weight: 500;
   color: var(--vp-c-text-2);
@@ -342,5 +369,20 @@ select:focus,
   flex: 1;
   padding: 32px 32px 40px;
   min-width: 0;
+}
+/* Narrow screens: the name sits centred above its buttons */
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .title,
+  .row :deep(.fs) {
+    flex-basis: 100%;
+  }
+  .title {
+    justify-content: center;
+    padding-right: 0;
+  }
 }
 </style>

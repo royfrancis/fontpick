@@ -16,6 +16,8 @@ export interface CardConfig {
   scale?: number
   /** Heading weight. Defaults to the closest available weight to 700 */
   weight?: number
+  /** Body text weight. Defaults to the closest available weight to 400 */
+  body?: number
 }
 
 /** Parts of a card that the View menu can switch on or off */

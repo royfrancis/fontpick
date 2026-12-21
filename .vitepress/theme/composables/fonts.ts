@@ -51,10 +51,11 @@ export function searchFonts(query: string, limit = 40, category?: FontInfo['c'])
 /** Selectable weights; 400 for unknown or italic-only families. */
 export const uprightWeights = (font: FontInfo | undefined): number[] => (font?.w.length ? font.w : [400])
 
-/** Weights used by a specimen: regular body, bold emphasis and the chosen heading weight. */
-export function specimenWeights(font: FontInfo | undefined, heading: number) {
+/** Weights used by a specimen: the chosen body weight, bold emphasis above it and the chosen heading weight. */
+export function specimenWeights(font: FontInfo | undefined, heading: number, bodyWeight = 400) {
   const upright = uprightWeights(font)
-  const body = closest(upright, 400)
-  const bold = closest(upright.filter((w) => w > body).length ? upright.filter((w) => w > body) : upright, 700)
+  const body = closest(upright, bodyWeight)
+  const heavier = upright.filter((w) => w > body)
+  const bold = heavier.length ? closest(heavier, 700) : body
   return { body, bold, heading: closest(upright, heading) }
 }

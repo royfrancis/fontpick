@@ -14,7 +14,10 @@ export interface Card {
   font: string
   size: number
   scale: number
+  /** Heading weight */
   weight: number
+  /** Body text weight */
+  body: number
   starred: boolean
   /** Whole specimen set in italic (only when the family has italics) */
   italic: boolean
@@ -44,21 +47,22 @@ function makeCard(partial: CardConfig & { italic?: boolean }, starred = false): 
     size: clampSize(partial.size ?? config.defaults.size),
     scale: validScale(partial.scale ?? config.defaults.scale),
     weight: closest(upright, Number(partial.weight) || 700),
+    body: closest(upright, Number(partial.body) || 400),
     starred,
     italic: !!partial.italic,
     tone: toneFor(partial.font)
   }
 }
 
-// Compact saved/shared form: [[font, size, scale, weight, italic], ...]. Only starred cards are ever packed.
-// `italic` (1 or 0) was added later, so older saved and shared rows simply lack it.
-type Packed = [string, number, number, number, number?][]
-const pack = (cards: Card[]): Packed => cards.map((c) => [c.font, c.size, c.scale, c.weight, c.italic ? 1 : 0])
+// Compact saved/shared form: [[font, size, scale, weight, italic, body], ...]. Only starred cards are ever packed.
+// `italic` (1 or 0) and `body` were added later, so older saved and shared rows simply lack them.
+type Packed = [string, number, number, number, number?, number?][]
+const pack = (cards: Card[]): Packed => cards.map((c) => [c.font, c.size, c.scale, c.weight, c.italic ? 1 : 0, c.body])
 const unpack = (rows: unknown): Card[] => {
   if (!Array.isArray(rows)) return []
   return rows
     .filter((r): r is Packed[number] => Array.isArray(r) && typeof r[0] === 'string' && r[0].length > 0 && r[0].length < 100)
-    .map(([font, size, scale, weight, italic]) => makeCard({ font, size, scale, weight, italic: italic === 1 }, true))
+    .map(([font, size, scale, weight, italic, body]) => makeCard({ font, size, scale, weight, body, italic: italic === 1 }, true))
 }
 
 function toBase64Url(text: string) {
@@ -192,7 +196,9 @@ function createStore(page: PageId) {
 
   function setFont(card: Card, font: string) {
     card.font = font
-    card.weight = closest(uprightWeights(findFont(font)), card.weight)
+    const upright = uprightWeights(findFont(font))
+    card.weight = closest(upright, card.weight)
+    card.body = closest(upright, card.body)
   }
 
   /** Link that restores every starred card, on every page. */

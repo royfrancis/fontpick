@@ -15,10 +15,10 @@ function inject(href: string) {
 const encode = (family: string) => encodeURIComponent(family).replace(/%20/g, '+')
 
 /** Google Fonts CSS URL for just the weights a specimen uses (body, bold, heading, plus italics where they exist). */
-export function specimenUrl(family: string, heading: number, italic = false): string | undefined {
+export function specimenUrl(family: string, heading: number, bodyWeight: number, italic = false): string | undefined {
   const font = findFont(family)
   if (!font) return
-  const { body, bold, heading: h } = specimenWeights(font, heading)
+  const { body, bold, heading: h } = specimenWeights(font, heading, bodyWeight)
   const upright = [...new Set([body, bold, h])].sort((a, b) => a - b)
   const italics = [...new Set(italic ? [body, bold, h] : [body, bold])].filter((w) => font.i.includes(w)).sort((a, b) => a - b)
   const axis = !font.w.length
@@ -31,8 +31,8 @@ export function specimenUrl(family: string, heading: number, italic = false): st
   return `https://fonts.googleapis.com/css2?family=${encode(family)}${axis}&display=swap`
 }
 
-export function loadSpecimen(family: string, heading: number, italic = false) {
-  const href = specimenUrl(family, heading, italic)
+export function loadSpecimen(family: string, heading: number, body: number, italic = false) {
+  const href = specimenUrl(family, heading, body, italic)
   if (href) inject(href)
 }
 
