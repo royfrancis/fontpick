@@ -28,8 +28,9 @@
   --fp-star: #f5b82e;
 }
 
-/* Focus mode dims the page, but the nav stays above the veil and the cards scroll under it */
-html:has(.fp.focus) .VPNav {
+/* Focus mode dims the page, but the nav (and the narrow-screen "Return to top" bar) stays above the veil and the cards scroll under it */
+html:has(.fp.focus) .VPNav,
+html:has(.fp.focus) .VPLocalNav {
   z-index: 103;
 }
 

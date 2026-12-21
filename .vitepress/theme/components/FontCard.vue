@@ -204,6 +204,7 @@ function onSize(event: Event) {
 .card.dup {
   outline: 1px solid var(--vp-c-danger-1);
   outline-offset: 0;
+  box-shadow: var(--vp-shadow-1), inset 0 0 18px color-mix(in srgb, var(--vp-c-danger-1) 35%, transparent);
 }
 .bar {
   position: relative;
