@@ -5,7 +5,6 @@ import type { CardConfig } from '../../../fontpick.config'
 import { closest, SCALES, SIZE_MAX, SIZE_MIN } from './type-scale'
 import { findFont, FONTS, uprightWeights } from './fonts'
 import { PALETTE, toneFor } from './palette'
-import { view } from './useView'
 
 export type PageId = keyof typeof config.pages
 
@@ -25,11 +24,10 @@ export interface Card {
   tone: number
 }
 
-// Share links: #star=<base64url({ [page]: Packed })>. The old v1 `#s=` links held every
-// card, not a selection of stars, so they are dropped rather than starred.
-const HASH_KEY = 'star'
-const LEGACY_HASH_KEY = 's'
-const PAGES = Object.keys(config.pages) as PageId[]
+// Share links: #fonts=<base64url(Packed)>, the cards of one page exactly as they are. Stars are not part of
+// a link. Older `#s=` and `#star=` links are no longer read, but are still cleared from the address bar.
+const HASH_KEY = 'fonts'
+const LEGACY_HASH_KEYS = ['s', 'star']
 const LEGACY_KEY = 'fontpick:v1'
 const storageKey = (page: PageId) => `fontpick:v2:${page}`
 
@@ -54,15 +52,15 @@ function makeCard(partial: CardConfig & { italic?: boolean }, starred = false): 
   }
 }
 
-// Compact saved/shared form: [[font, size, scale, weight, italic, body], ...]. Only starred cards are ever packed.
+// Compact saved/shared form: [[font, size, scale, weight, italic, body], ...]. Saved rows are starred cards, shared rows are all cards.
 // `italic` (1 or 0) and `body` were added later, so older saved and shared rows simply lack them.
 type Packed = [string, number, number, number, number?, number?][]
 const pack = (cards: Card[]): Packed => cards.map((c) => [c.font, c.size, c.scale, c.weight, c.italic ? 1 : 0, c.body])
-const unpack = (rows: unknown): Card[] => {
+const unpack = (rows: unknown, starred: boolean): Card[] => {
   if (!Array.isArray(rows)) return []
   return rows
     .filter((r): r is Packed[number] => Array.isArray(r) && typeof r[0] === 'string' && r[0].length > 0 && r[0].length < 100)
-    .map(([font, size, scale, weight, italic, body]) => makeCard({ font, size, scale, weight, body, italic: italic === 1 }, true))
+    .map(([font, size, scale, weight, italic, body]) => makeCard({ font, size, scale, weight, body, italic: italic === 1 }, starred))
 }
 
 function toBase64Url(text: string) {
@@ -74,15 +72,14 @@ function fromBase64Url(text: string) {
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))
 }
 
-/** Starred cards per page from a share link, plus whether the hash is one of ours (old or new). */
-function readHash(): { shared: Partial<Record<PageId, Card[]>>; present: boolean } {
+/** The cards of a share link (none when there is no usable one), plus whether the hash is one of ours (old or new). */
+function readHash(): { shared: Card[]; present: boolean } {
   const params = new URLSearchParams(location.hash.slice(1))
-  const present = params.has(HASH_KEY) || params.has(LEGACY_HASH_KEY)
-  const shared: Partial<Record<PageId, Card[]>> = {}
+  const present = params.has(HASH_KEY) || LEGACY_HASH_KEYS.some((key) => params.has(key))
+  let shared: Card[] = []
   try {
     const value = params.get(HASH_KEY)
-    const payload = value ? JSON.parse(fromBase64Url(value)) : null
-    if (payload && typeof payload === 'object') for (const id of PAGES) shared[id] = unpack(payload[id])
+    if (value) shared = unpack(JSON.parse(fromBase64Url(value)), false)
   } catch {
     /* malformed link: ignore */
   }
@@ -92,7 +89,7 @@ function readHash(): { shared: Partial<Record<PageId, Card[]>>; present: boolean
 function readStorage(page: PageId): Card[] {
   try {
     const raw = localStorage.getItem(storageKey(page))
-    return raw ? unpack(JSON.parse(raw)) : []
+    return raw ? unpack(JSON.parse(raw), true) : []
   } catch {
     return []
   }
@@ -129,25 +126,41 @@ function createStore(page: PageId) {
 
   const starred = () => state.cards.filter((c) => c.starred)
 
-  const persist = () => writeStorage(page, starred())
+  // Opened from a share link: the page holds exactly the shared cards, so the saved stars are not the page's
+  // cards. They are kept as they are, apart from the stars toggled while looking at the link.
+  let fromLink = false
+  // Cards starred here only because this browser had the font saved, with their settings from the link
+  const untouched = new Map<string, string>()
+  const sig = (card: Card) => JSON.stringify(pack([card]))
 
-  /** Call once from onMounted. Defaults first, then this browser's starred cards, then a shared link. */
+  function persist() {
+    if (!fromLink) return writeStorage(page, starred())
+    const saved = readStorage(page)
+    const onPage = new Set(state.cards.map((c) => c.font))
+    const kept = saved.filter((c) => !onPage.has(c.font))
+    // A card the link set up differently is left alone until it is changed, so opening a link never edits a saved star
+    const current = starred().map((c) => (untouched.get(c.id) === sig(c) ? saved.find((s) => s.font === c.font) ?? c : c))
+    writeStorage(page, [...kept, ...current])
+  }
+
+  /** Call once from onMounted. A share link gives the cards exactly; otherwise defaults first, then this browser's starred cards. */
   function init() {
     if (!inBrowser || state.ready) return
-    let cards = overlay(fromConfig(), readStorage(page))
+    const saved = readStorage(page)
     const { shared, present } = readHash()
-    if (present) {
-      // Stars for the other pages go straight into their storage, ready for when they are opened
-      for (const id of PAGES) {
-        if (id === page || !shared[id]?.length) continue
-        writeStorage(id, overlay(readStorage(id), shared[id]!))
+    let cards: Card[]
+    if (shared.length) {
+      fromLink = true
+      cards = shared
+      for (const card of cards) {
+        if (!saved.some((s) => s.font === card.font)) continue
+        card.starred = true
+        untouched.set(card.id, sig(card))
       }
-      if (shared[page]?.length) {
-        cards = overlay(cards, shared[page]!)
-        view.starredOnly = true
-      }
-      history.replaceState(history.state, '', `${location.pathname}${location.search}`)
+    } else {
+      cards = overlay(fromConfig(), saved)
     }
+    if (present) history.replaceState(history.state, '', `${location.pathname}${location.search}`)
     state.cards.splice(0, state.cards.length, ...cards)
     state.ready = true
     try {
@@ -183,8 +196,13 @@ function createStore(page: PageId) {
   /** Back to the config defaults. This also clears every star. Returns a function that restores the previous cards. */
   function reset(): () => void {
     const before = state.cards.slice()
+    const wasFromLink = fromLink
+    fromLink = false
     state.cards.splice(0, state.cards.length, ...fromConfig())
-    return () => state.cards.splice(0, state.cards.length, ...before)
+    return () => {
+      fromLink = wasFromLink
+      state.cards.splice(0, state.cards.length, ...before)
+    }
   }
 
   /** Remove every card. Returns a function that restores them. */
@@ -201,14 +219,9 @@ function createStore(page: PageId) {
     card.body = closest(upright, card.body)
   }
 
-  /** Link that restores every starred card, on every page. */
+  /** Link to this page with the cards on it as they are now. */
   function shareUrl() {
-    const payload: Partial<Record<PageId, Packed>> = {}
-    for (const id of PAGES) {
-      const cards = id === page ? starred() : readStorage(id)
-      if (cards.length) payload[id] = pack(cards)
-    }
-    const hash = new URLSearchParams({ [HASH_KEY]: toBase64Url(JSON.stringify(payload)) }).toString()
+    const hash = new URLSearchParams({ [HASH_KEY]: toBase64Url(JSON.stringify(pack(state.cards))) }).toString()
     return `${location.origin}${location.pathname}${location.search}#${hash}`
   }
 

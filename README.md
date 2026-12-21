@@ -10,7 +10,8 @@ A [VitePress](https://vitepress.dev) site to test, compare and visualize Google 
 - Adjust font size and font scale
 - Toggle the article, character set and language samples
 - Preview font specimens
-- Star fonts to save them in your browser and share them
+- Star fonts to save them in your browser
+- Share a link to a page with exactly the fonts on it
 - Focus mode dims the interface and showcases the cards
 - Add your own text (Markdown supported) to cards
 

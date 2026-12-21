@@ -52,7 +52,7 @@ function onKey(event: KeyboardEvent) {
 watch(() => view.user, (on) => on && ensureMarkdown())
 
 onMounted(() => {
-  // The filter belongs to the page; a share link in the URL switches it back on during init
+  // The filter belongs to the page, so it starts off
   view.starredOnly = false
   view.focus = false
   store.init()
@@ -183,9 +183,9 @@ async function share() {
       <button
         type="button"
         class="btn icon"
-        :disabled="!starredCount"
-        :aria-label="copied ? 'Link copied' : 'Share starred fonts'"
-        :title="copied ? 'Link copied' : starredCount ? `Copy a link to your ${starredCount} starred ${starredCount === 1 ? 'font' : 'fonts'} (all pages)` : 'Star some fonts to share them'"
+        :disabled="!state.cards.length"
+        :aria-label="copied ? 'Link copied' : 'Share this page'"
+        :title="copied ? 'Link copied' : state.cards.length ? `Copy a link to this page with its ${state.cards.length} ${state.cards.length === 1 ? 'font' : 'fonts'}` : 'Add some fonts to share them'"
         @click="share"
       >
         <svg v-if="copied" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
