@@ -96,8 +96,6 @@ const samples = [
         <li><strong>Will it travel?</strong> Names like Zoë, Łukasz and Søren, and prices in €, £ or ¥, must all look right.</li>
       </ol>
 
-      <blockquote class="pull">“Typography is what language looks like.”</blockquote>
-
       <h2 class="h2">What the numbers say</h2>
       <p>
         In our last survey of 2,480 readers, 73% said they finished articles set at a comfortable size, compared with

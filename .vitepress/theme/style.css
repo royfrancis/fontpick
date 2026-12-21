@@ -28,6 +28,11 @@
   --fp-star: #f5b82e;
 }
 
+/* Focus mode dims the page, but the nav stays above the veil and the cards scroll under it */
+html:has(.fp.focus) .VPNav {
+  z-index: 103;
+}
+
 /* Card backgrounds come from the palette in composables/palette.ts (set inline on each card) */
 :root {
   --fp-bar-bg: rgba(255, 255, 255, 0.55);

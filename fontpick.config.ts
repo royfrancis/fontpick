@@ -67,7 +67,8 @@ const sans = [
   'Red Hat Display',
   'Jost',
   'Encode Sans',
-  'Oxygen'
+  'Oxygen',
+  'Schibsted Grotesk'
 ]
 
 const serif = [

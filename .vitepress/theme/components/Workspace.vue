@@ -8,6 +8,7 @@ import { toneStyle } from '../composables/palette'
 import { view } from '../composables/useView'
 import { ensureMarkdown } from '../composables/useMarkdown'
 import { hideToast, showToast, toast } from '../composables/useToast'
+import Dropdown from './Dropdown.vue'
 import FontCard from './FontCard.vue'
 
 const props = defineProps<{ page: PageId }>()
@@ -25,6 +26,11 @@ const duplicates = computed(() => {
 })
 
 const starredCount = computed(() => state.cards.filter((c) => c.starred).length)
+
+// Number of view options switched on, shown on the View button
+const viewCount = computed(
+  () => [view.article, view.characters, view.languages, view.ladder, view.user, view.starredOnly, view.sort, view.neutral].filter(Boolean).length
+)
 
 // Alphabetical order is a view only: the underlying card order is kept, so unchecking restores it
 const ordered = computed(() =>
@@ -110,83 +116,9 @@ async function share() {
 <template>
   <div class="fp" :class="{ focus: view.focus }">
     <div v-if="view.focus" class="veil" aria-hidden="true" @click="view.focus = false"></div>
-    <div class="show" role="group" aria-label="Card content">
-      <span class="show-label">Show</span>
-      <label><input v-model="view.article" type="checkbox" /> Article</label>
-      <label><input v-model="view.characters" type="checkbox" /> Characters</label>
-      <label><input v-model="view.languages" type="checkbox" /> Languages</label>
-      <label><input v-model="view.ladder" type="checkbox" /> Weights</label>
-      <label><input v-model="view.user" type="checkbox" /> User</label>
-      <span class="sep" aria-hidden="true"></span>
-      <label><input v-model="view.starredOnly" type="checkbox" /> Starred only ({{ starredCount }})</label>
-      <label><input v-model="view.sort" type="checkbox" /> Sort A–Z</label>
-      <label><input v-model="view.neutral" type="checkbox" /> Neutral cards</label>
-    </div>
-
-    <div v-if="view.user" class="user-box">
-      <label for="user-text">Your text <span>Markdown supported</span></label>
-      <textarea
-        id="user-text"
-        v-model="view.userText"
-        rows="3"
-        spellcheck="false"
-        placeholder="Type or paste your own text, Markdown allowed. It is shown at the bottom of every card."
-      ></textarea>
-    </div>
-
-    <div class="toolbar">
-      <div class="intro">
-        <h1>{{ page.title }}</h1>
-        <p>{{ page.description }}</p>
-      </div>
-      <div class="tools">
-        <label class="ctl">
-          <span>All cards</span>
-          <select aria-label="Set scale for all cards" @change="applyScale">
-            <option value="" selected disabled>Scale…</option>
-            <option v-for="s in SCALES" :key="s.value" :value="s.value">{{ formatScale(s.value) }}</option>
-          </select>
-          <input
-            type="number"
-            :min="SIZE_MIN"
-            :max="SIZE_MAX"
-            placeholder="px"
-            aria-label="Set base size for all cards"
-            @change="applySize"
-          />
-        </label>
-        <button type="button" class="btn" @click="reset">Reset</button>
-        <button type="button" class="btn" :disabled="!state.cards.length" title="Remove all fonts from this page" @click="clear">Clear</button>
-        <button
-          type="button"
-          class="btn"
-          :disabled="!starredCount"
-          :title="starredCount ? 'Copy a link to your starred fonts (all pages)' : 'Star some fonts to share them'"
-          @click="share"
-        >
-          {{ copied ? 'Link copied' : `Share ★ ${starredCount}` }}
-        </button>
-        <button
-          type="button"
-          class="btn focus-btn"
-          :class="{ on: view.focus }"
-          :aria-pressed="view.focus"
-          title="Dim everything except the cards (Esc to exit)"
-          @click="view.focus = !view.focus"
-        >
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10Z" />
-            <circle cx="10" cy="10" r="2.3" />
-          </svg>
-          {{ view.focus ? 'Exit focus' : 'Focus' }}
-        </button>
-        <button type="button" class="btn primary" @click="add">
-          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M10 4v12M4 10h12" />
-          </svg>
-          Add card
-        </button>
-      </div>
+    <div class="intro">
+      <h1>{{ page.title }}</h1>
+      <p>{{ page.description }}</p>
     </div>
 
     <ul v-if="ordered.length" class="badges" aria-label="Fonts on this page">
@@ -204,6 +136,113 @@ async function share() {
         </button>
       </li>
     </ul>
+
+    <div class="toolbar" role="group" aria-label="Page tools">
+      <Dropdown label="View options">
+        <template #trigger="{ open, toggle }">
+          <button type="button" class="btn" aria-haspopup="true" :aria-expanded="open" @click="toggle">
+            View
+            <span v-if="viewCount" class="count">{{ viewCount }}</span>
+            <svg class="caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+          </button>
+        </template>
+        <span class="menu-label">Card content</span>
+        <label class="opt"><input v-model="view.article" type="checkbox" /> Article</label>
+        <label class="opt"><input v-model="view.characters" type="checkbox" /> Characters</label>
+        <label class="opt"><input v-model="view.languages" type="checkbox" /> Languages</label>
+        <label class="opt"><input v-model="view.ladder" type="checkbox" /> Weights</label>
+        <label class="opt"><input v-model="view.user" type="checkbox" /> User</label>
+        <span class="menu-label">Cards</span>
+        <label class="opt"><input v-model="view.starredOnly" type="checkbox" /> Starred only ({{ starredCount }})</label>
+        <label class="opt"><input v-model="view.sort" type="checkbox" /> Sort A–Z</label>
+        <label class="opt"><input v-model="view.neutral" type="checkbox" /> Neutral cards</label>
+      </Dropdown>
+
+      <Dropdown label="Apply to all cards">
+        <template #trigger="{ open, toggle }">
+          <button type="button" class="btn" aria-haspopup="true" :aria-expanded="open" @click="toggle">
+            Apply to all
+            <svg class="caret" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>
+          </button>
+        </template>
+        <div class="field">
+          <label for="all-scale">Scale</label>
+          <select id="all-scale" @change="applyScale">
+            <option value="" selected disabled>Choose…</option>
+            <option v-for="s in SCALES" :key="s.value" :value="s.value">{{ formatScale(s.value) }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="all-size">Size</label>
+          <input id="all-size" type="number" :min="SIZE_MIN" :max="SIZE_MAX" placeholder="px" @change="applySize" />
+        </div>
+      </Dropdown>
+
+      <span class="spacer"></span>
+
+      <button
+        type="button"
+        class="btn icon"
+        :disabled="!starredCount"
+        :aria-label="copied ? 'Link copied' : 'Share starred fonts'"
+        :title="copied ? 'Link copied' : starredCount ? `Copy a link to your ${starredCount} starred ${starredCount === 1 ? 'font' : 'fonts'} (all pages)` : 'Star some fonts to share them'"
+        @click="share"
+      >
+        <svg v-if="copied" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m4 10.5 4 4 8-9" />
+        </svg>
+        <svg v-else viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="btn focus-btn"
+        :class="{ on: view.focus, icon: !view.focus }"
+        :aria-pressed="view.focus"
+        :aria-label="view.focus ? 'Exit focus' : 'Focus'"
+        title="Dim everything except the cards (Esc to exit)"
+        @click="view.focus = !view.focus"
+      >
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10Z" />
+          <circle cx="10" cy="10" r="2.3" />
+        </svg>
+        <template v-if="view.focus">Exit focus</template>
+      </button>
+      <button type="button" class="btn primary" @click="add">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M10 4v12M4 10h12" />
+        </svg>
+        Add card
+      </button>
+      <Dropdown align="end" label="More actions">
+        <template #trigger="{ open, toggle }">
+          <button type="button" class="btn icon" aria-label="More actions" title="More actions" aria-haspopup="true" :aria-expanded="open" @click="toggle">
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <circle cx="4.5" cy="10" r="1.6" />
+              <circle cx="10" cy="10" r="1.6" />
+              <circle cx="15.5" cy="10" r="1.6" />
+            </svg>
+          </button>
+        </template>
+        <template #default="{ close }">
+          <button type="button" class="menu-item" @click="reset(); close()">Reset to defaults</button>
+          <button type="button" class="menu-item" :disabled="!state.cards.length" title="Remove all fonts from this page" @click="clear(); close()">Clear all fonts</button>
+        </template>
+      </Dropdown>
+    </div>
+
+    <div v-if="view.user" class="user-box">
+      <label for="user-text">Your text <span>Markdown supported</span></label>
+      <textarea
+        id="user-text"
+        v-model="view.userText"
+        rows="3"
+        spellcheck="false"
+        placeholder="Type or paste your own text, Markdown allowed. It is shown at the bottom of every card."
+      ></textarea>
+    </div>
 
     <div class="grid">
       <FontCard
@@ -232,54 +271,21 @@ async function share() {
   margin: 0 auto;
   padding: 0 24px 80px;
 }
-.show {
+.toolbar {
   position: sticky;
   top: var(--vp-nav-height);
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
+  gap: 8px;
   margin: 0 -24px 28px;
   padding: 12px 24px;
-  font-size: 13px;
-  font-weight: 500;
   background: var(--vp-c-bg);
   border-bottom: 1px solid var(--vp-c-divider);
 }
-.show-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--vp-c-text-3);
-}
-.show label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-  color: var(--vp-c-text-1);
-}
-.show input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--vp-c-brand-1);
-  cursor: pointer;
-}
-.sep {
-  width: 1px;
-  height: 16px;
-  background: var(--vp-c-divider);
-}
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 24px;
-  margin-bottom: 24px;
+.spacer {
+  flex: 1;
 }
 h1 {
   margin: 0;
@@ -289,28 +295,71 @@ h1 {
   border: 0;
   padding: 0;
 }
+.intro {
+  margin: 20px 0 24px;
+}
 .intro p {
   margin: 6px 0 0;
   color: var(--vp-c-text-2);
   font-size: 15px;
 }
-.tools {
+.menu-label {
+  display: block;
+  padding: 6px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-3);
+}
+.menu-label:not(:first-child) {
+  margin-top: 6px;
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 10px;
+}
+.opt,
+.menu-item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  font: 500 13px/1.2 var(--vp-font-family-base);
+  color: var(--vp-c-text-1);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.ctl {
+.opt:hover,
+.menu-item:hover:not(:disabled) {
+  background: var(--vp-c-default-soft);
+}
+.menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.opt input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--vp-c-brand-1);
+  cursor: pointer;
+}
+.field {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-right: 8px;
-  font-size: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--vp-c-text-2);
 }
-.ctl select,
-.ctl input {
+.field select,
+.field input {
   height: 34px;
   font: 500 13px/1 var(--vp-font-family-base);
   color: var(--vp-c-text-1);
@@ -319,15 +368,15 @@ h1 {
   border-radius: 8px;
   outline: none;
 }
-.ctl select {
+.field select {
   padding: 0 6px;
 }
-.ctl input {
-  width: 58px;
+.field input {
+  width: 80px;
   padding: 0 8px;
 }
-.ctl select:focus,
-.ctl input:focus {
+.field select:focus,
+.field input:focus {
   border-color: var(--vp-c-brand-1);
   box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
 }
@@ -355,6 +404,24 @@ h1 {
 .btn:disabled:hover {
   border-color: var(--vp-c-divider);
 }
+.btn.icon {
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+}
+.btn .caret {
+  color: var(--vp-c-text-3);
+}
+.count {
+  min-width: 18px;
+  padding: 2px 5px;
+  font-size: 11px;
+  line-height: 1;
+  text-align: center;
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  border-radius: 999px;
+}
 .veil {
   position: fixed;
   inset: 0;
@@ -366,15 +433,39 @@ h1 {
 .dark .veil {
   background: rgba(0, 0, 0, 0.82);
 }
-/* Above the veil: every card, and the button that turns focus off */
+/* Above the veil: every card, and the toolbar holding the button that turns focus off */
 .fp.focus {
   --card-z: 101;
+  /* The shade the veil gives the page, as an opaque colour for areas lifted above it */
+  --fp-dim: color-mix(in srgb, #0a0a10 80%, var(--vp-c-bg));
+  --fp-dim-line: color-mix(in srgb, #0a0a10 80%, var(--vp-c-divider));
 }
-.focus-btn {
+.dark .fp.focus {
+  --fp-dim: color-mix(in srgb, #000 82%, var(--vp-c-bg));
+  --fp-dim-line: color-mix(in srgb, #000 82%, var(--vp-c-divider));
+}
+.fp.focus .toolbar {
+  z-index: 102;
+  background: var(--fp-dim);
+  border-bottom-color: var(--fp-dim-line);
+}
+/* Only the background is muted: the title and description stay legible on top of it */
+.fp.focus .intro {
   position: relative;
+  z-index: 102;
+  background: var(--fp-dim);
+}
+.fp.focus .intro h1 {
+  color: var(--vp-c-white);
+}
+.fp.focus .intro p {
+  color: rgba(255, 255, 255, 0.72);
+}
+.fp.focus .badges {
+  position: relative;
+  z-index: 102;
 }
 .focus-btn.on {
-  z-index: 102;
   color: var(--vp-button-brand-text);
   background: var(--vp-button-brand-bg);
   border-color: transparent;
@@ -538,7 +629,7 @@ h1 {
   .fp {
     padding: 0 16px 64px;
   }
-  .show {
+  .toolbar {
     margin: 0 -16px 20px;
     padding: 10px 16px;
   }

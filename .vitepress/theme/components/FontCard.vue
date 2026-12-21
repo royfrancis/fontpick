@@ -160,7 +160,7 @@ function onSize(event: Event) {
 <style scoped>
 .card {
   min-width: 0;
-  /* Anchored badges and the sticky top bar: keep the card clear of both when scrolled into view */
+  /* Anchored badges and the pinned Show bar: keep the card clear of both when scrolled into view */
   scroll-margin-top: calc(var(--vp-nav-height) + 72px);
   /* Own stacking context: keeps inner z-indexes contained and lets one card be lifted as a whole */
   position: relative;
