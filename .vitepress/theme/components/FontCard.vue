@@ -186,9 +186,13 @@ function onSize(event: Event) {
   /* Own stacking context: keeps inner z-indexes contained and lets one card be lifted as a whole */
   position: relative;
   z-index: var(--card-z, 0);
-  background: var(--card-light);
+  --card-bg: var(--card-light);
+  --card-radius: 14px;
+  background: var(--card-bg);
   border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
+  border-radius: var(--card-radius);
+  /* The sticky header stops at this padding, clear of the rounded bottom corners */
+  padding-bottom: var(--card-radius);
   box-shadow: var(--vp-shadow-1);
   display: flex;
   flex-direction: column;
@@ -198,24 +202,43 @@ function onSize(event: Event) {
   z-index: calc(var(--card-z, 0) + 10);
 }
 .dark .card {
-  background: var(--card-dark);
+  --card-bg: var(--card-dark);
 }
 /* Same font on more than one card */
 .card.dup {
+  --dup-glow: inset 0 0 18px color-mix(in srgb, var(--vp-c-danger-1) 35%, transparent);
   outline: 1px solid var(--vp-c-danger-1);
   outline-offset: 0;
-  box-shadow: var(--vp-shadow-1), inset 0 0 18px color-mix(in srgb, var(--vp-c-danger-1) 35%, transparent);
+  box-shadow: var(--vp-shadow-1), var(--dup-glow);
 }
 .bar {
-  position: relative;
+  /* Stays below the toolbar until the card ends; tucked 1px under it so no gap shows at fractional sizes */
+  position: sticky;
+  top: calc(var(--fp-toolbar-top) + var(--fp-toolbar-height) - 1px);
+  z-index: 1;
   display: grid;
   /* Let rows shrink below their content width so a long font name is truncated instead of pushing the buttons out */
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 16px 18px;
-  background: var(--fp-bar-bg);
+  /* The tint is translucent, so the card colour goes under it to hide the content scrolling past */
+  background: linear-gradient(var(--fp-bar-bg), var(--fp-bar-bg)), var(--card-bg);
   border-bottom: 1px solid var(--vp-c-divider);
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+/* The opaque header covers the card's glow, so it is redrawn here under the tint, without a bottom edge */
+.card.dup .bar {
+  background: var(--card-bg);
+}
+.card.dup .bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -36px;
+  z-index: -1;
+  clip-path: inset(0 0 36px);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 100vmax var(--fp-bar-bg), var(--dup-glow);
+  pointer-events: none;
 }
 .row {
   display: flex;
@@ -368,7 +391,7 @@ select:focus,
 }
 .body {
   flex: 1;
-  padding: 32px 32px 40px;
+  padding: 32px 32px calc(40px - var(--card-radius));
   min-width: 0;
 }
 /* Narrow screens: the name sits centred above its buttons */

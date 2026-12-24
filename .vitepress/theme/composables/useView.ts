@@ -25,6 +25,8 @@ export const view = reactive({
   starredOnly: false,
   /** Sort cards alphabetically by font name */
   sort: false,
+  /** Most cards side by side. Narrower screens show fewer */
+  columns: 2,
   /** Dim everything except the cards */
   focus: false,
   /** Show the user's own text at the bottom of every card */

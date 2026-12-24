@@ -18,6 +18,11 @@ const { state } = store
 const page = config.pages[props.page]
 const copied = ref(false)
 
+// The toolbar wraps on narrow screens, so its height is measured for the card headers that stick below it
+const toolbar = ref<HTMLElement>()
+const toolbarHeight = ref(0)
+let toolbarObserver: ResizeObserver | undefined
+
 applyPageContent(props.page, page.view)
 
 // Fonts used by more than one card on this page (names compared ignoring case)
@@ -58,9 +63,14 @@ onMounted(() => {
   store.init()
   if (view.user) ensureMarkdown()
   window.addEventListener('keydown', onKey)
+  toolbarObserver = new ResizeObserver(() => {
+    toolbarHeight.value = toolbar.value?.getBoundingClientRect().height ?? 0
+  })
+  if (toolbar.value) toolbarObserver.observe(toolbar.value)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  toolbarObserver?.disconnect()
   hideToast()
 })
 
@@ -112,7 +122,7 @@ async function share() {
 </script>
 
 <template>
-  <div class="fp" :class="{ focus: view.focus }">
+  <div class="fp" :class="{ focus: view.focus }" :style="{ '--fp-toolbar-height': `${toolbarHeight}px` }">
     <div v-if="view.focus" class="veil" aria-hidden="true" @click="view.focus = false"></div>
     <div class="intro">
       <h1>{{ page.title }}</h1>
@@ -135,7 +145,7 @@ async function share() {
       </li>
     </ul>
 
-    <div class="toolbar" role="group" aria-label="Page tools">
+    <div ref="toolbar" class="toolbar" role="group" aria-label="Page tools">
       <Dropdown label="View options">
         <template #trigger="{ open, toggle }">
           <button type="button" class="btn" aria-haspopup="true" :aria-expanded="open" @click="toggle">
@@ -156,6 +166,12 @@ async function share() {
         <label class="opt"><input v-model="view.starredOnly" type="checkbox" /> Starred only ({{ starredCount }})</label>
         <label class="opt"><input v-model="view.sort" type="checkbox" /> Sort A–Z</label>
         <label class="opt"><input v-model="view.neutral" type="checkbox" /> Neutral cards</label>
+        <div class="field columns" role="group" aria-label="Columns">
+          <span>Columns</span>
+          <span class="seg">
+            <button v-for="n in [2, 3]" :key="n" type="button" :class="{ on: view.columns === n }" :aria-pressed="view.columns === n" @click="view.columns = n">{{ n }}</button>
+          </span>
+        </div>
       </Dropdown>
 
       <Dropdown label="Apply to all cards">
@@ -244,7 +260,7 @@ async function share() {
       ></textarea>
     </div>
 
-    <div class="grid">
+    <div class="grid" :class="{ three: view.columns === 3 }">
       <FontCard
         v-for="card in visible"
         :key="card.id"
@@ -267,13 +283,14 @@ async function share() {
 
 <style scoped>
 .fp {
+  --fp-toolbar-top: var(--vp-nav-height);
   max-width: 1440px;
   margin: 0 auto;
   padding: 0 24px 80px;
 }
 .toolbar {
   position: sticky;
-  top: var(--vp-nav-height);
+  top: var(--fp-toolbar-top);
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -380,6 +397,34 @@ h1 {
   border-color: var(--vp-c-brand-1);
   box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
 }
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--vp-c-default-soft);
+  border-radius: 8px;
+}
+.seg button {
+  width: 32px;
+  height: 26px;
+  font: 600 13px/1 var(--vp-font-family-base);
+  color: var(--vp-c-text-2);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.seg button:hover {
+  color: var(--vp-c-text-1);
+}
+.seg button.on {
+  color: var(--vp-button-brand-text);
+  background: var(--vp-button-brand-bg);
+}
+.seg button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -482,6 +527,17 @@ h1 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
   gap: 20px;
+}
+/* Three columns only where they fit; otherwise the grid above applies and the choice is hidden */
+@media (min-width: 1360px) {
+  .grid.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1359.98px) {
+  .field.columns {
+    display: none;
+  }
 }
 .user-box {
   display: grid;
@@ -627,8 +683,8 @@ h1 {
 }
 /* Below this width the theme pins its own "Return to top" bar to the top, so the toolbar sits directly under it */
 @media (max-width: 959px) {
-  .toolbar {
-    top: 48px;
+  .fp {
+    --fp-toolbar-top: 48px;
   }
 }
 @media (max-width: 640px) {
